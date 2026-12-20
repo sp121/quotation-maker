@@ -63,10 +63,11 @@
   /* ---------- Preview (A4 paper) ---------- */
   .preview-wrap { position: sticky; top: 70px; }
   @media (max-width: 1000px) { .preview-wrap { position: static; } }
-  .paper { background: #fff; width: 100%; max-width: 794px; min-height: 1000px; margin: 0 auto; padding: 40px 44px;
+  /* the paper is always a true A4 width (794px) and is scaled down to fit narrow screens */
+  .paper-fit { width: 100%; overflow: hidden; }
+  .paper { background: #fff; width: 794px; min-height: 1123px; margin: 0 auto; padding: 40px 44px; transform-origin: top left;
     box-shadow: 0 2px 14px rgba(0,0,0,.12); border-radius: 4px; color: #1f2937; font-size: 12.5px; color-scheme: light; }
-  @media (max-width: 600px) { .paper { padding: 20px 16px; min-height: 0; font-size: 11.5px; } }
-  .paper.export { box-shadow: none; padding: 0; min-height: 0; max-width: none; border-radius: 0; font-size: 12.5px; }
+  .paper.scaled { margin: 0; }
   .paper { position: relative; overflow: hidden; }
   .paper > :not(.q-wm):not(.q-strip) { position: relative; z-index: 1; }
   .q-strip { position: absolute; top: 0; left: 0; right: 0; height: 8px; background: var(--qcolor, #2563eb); }
@@ -85,11 +86,6 @@
   .q-parties { display: flex; justify-content: space-between; gap: 20px; margin: 18px 0; padding: 12px 16px; background: #f8fafc; border: 1px solid #e5e7eb; border-left: 4px solid var(--qcolor, #2563eb); border-radius: 8px; }
   .q-parties .lbl { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--qcolor, #2563eb); margin-bottom: 4px; }
   .paper.wm table.q-items tr:nth-child(even) td { background: transparent; }
-  @media (max-width: 600px) {
-    .q-head { flex-direction: column; align-items: flex-start; }
-    .q-title { text-align: left; } .q-meta { margin-left: 0 !important; } .q-meta td { text-align: left; padding: 1px 14px 1px 0; }
-    .q-brand img { width: calc(var(--lw) * .7); height: calc(var(--lh) * .7); }
-  }
   .q-parties .name { font-weight: 700; font-size: 14px; }
   .pre { white-space: pre-line; overflow-wrap: anywhere; }
   .tblwrap { overflow-x: auto; }
@@ -133,23 +129,66 @@
   .toast.show { opacity: 1; }
   @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 
+  /* ---------- Phone & tablet ---------- */
+  .mbar, .mtotal, .bar-break { display: none; }
+  @media (max-width: 1000px) {
+    header.bar { position: static; padding: 10px 12px; gap: 6px; }
+    header.bar h1 { font-size: 16px; }
+    #mode { flex: 1 1 auto; text-align: right; margin-right: 0; }
+    #b_save, #b_pdf { display: none; }
+    #b_new, #b_saved, #b_settings { flex: 1 1 0; padding: 8px 6px; font-size: 13px; }
+    .bar-break { display: block; flex-basis: 100%; height: 0; }
+    main { padding: 12px 12px calc(84px + env(safe-area-inset-bottom)); gap: 12px; }
+    body[data-view="edit"] .preview-wrap, body[data-view="preview"] .editor { display: none; }
+    .card { padding: 12px; }
+
+    .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; gap: 8px; align-items: center;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+    .mtotal { display: flex; flex-direction: column; line-height: 1.15; flex: 1 1 auto; min-width: 0; }
+    .mtotal span { font-size: 11px; color: var(--muted); }
+    .mtotal b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mbar .btn { min-height: 44px; padding: 8px 12px; flex: none; }
+    .seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; flex: none; }
+    .seg button { border: 0; background: var(--panel); padding: 0 12px; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--muted); }
+    .seg button.on { background: var(--accent); color: #fff; }
+
+    .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+    /* settings / saved / confirm open as full-screen sheets */
+    .modal-bg { padding: 0; align-items: stretch; }
+    .modal { max-width: none; border-radius: 0; min-height: 100%; padding: 0 14px 14px; }
+    .modal.small { min-height: 0; margin: auto 16px; border-radius: 12px; padding: 18px; align-self: center; }
+    .modal-head { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 14px 0 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .modal-foot { position: sticky; bottom: 0; background: var(--panel); padding: 10px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+    .modal-foot .btn { flex: 1; min-height: 46px; }
+    .list-row .btn.sm { min-height: 38px; padding: 6px 12px; font-size: 13px; }
+    .icon-btn { padding: 8px 10px; }
+  }
+  @media (max-width: 480px) {
+    .modal .grid2 { grid-template-columns: minmax(0, 1fr); }
+    .seg button { padding: 0 10px; }
+  }
+
   @page { size: A4; margin: 10mm; }
   @media print {
     body { background: #fff; }
-    header.bar, .editor, .modal-bg, .toast { display: none !important; }
+    header.bar, .editor, .modal-bg, .toast, .mbar { display: none !important; }
     main { display: block; padding: 0; }
-    .preview-wrap { position: static; }
-    .paper { box-shadow: none; padding: 0; max-width: none; min-height: 0; }
+    .preview-wrap { position: static; display: block !important; }
+    .paper-fit { height: auto !important; }
+    .paper { box-shadow: none; padding: 0; width: auto; min-height: 0; transform: none !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     tr { page-break-inside: avoid; }
   }
 </style>
 </head>
-<body>
+<body data-view="edit">
 
 <header class="bar">
   <h1>Quotation Maker</h1>
   <span id="mode">Connecting…</span>
+  <span class="bar-break"></span>
   <button class="btn" id="b_new">＋ New</button>
   <button class="btn" id="b_saved">📂 Saved</button>
   <button class="btn" id="b_settings">⚙️ My Business</button>
@@ -175,8 +214,8 @@
       <div class="grid2">
         <div><label for="c_name">Client Name *</label><input id="c_name" list="clientList" placeholder="Saved clients appear as you type"></div>
         <div><label for="c_company">Company</label><input id="c_company"></div>
-        <div><label for="c_phone">Phone</label><input id="c_phone"></div>
-        <div><label for="c_email">Email</label><input id="c_email"></div>
+        <div><label for="c_phone">Phone</label><input id="c_phone" type="tel" autocomplete="tel"></div>
+        <div><label for="c_email">Email</label><input id="c_email" type="email" autocomplete="email"></div>
         <div class="full"><label for="c_address">Address</label><textarea id="c_address" rows="2"></textarea></div>
         <div class="full"><label for="c_gstin">Client GSTIN / Tax ID (optional)</label><input id="c_gstin"></div>
       </div>
@@ -204,11 +243,11 @@
         </div>
         <div><label for="q_disc">Overall Discount</label>
           <div style="display:flex;gap:4px">
-            <input type="number" id="q_disc" min="0" step="any" value="0">
+            <input type="number" inputmode="decimal" id="q_disc" min="0" step="any" value="0">
             <select id="q_disctype" style="width:72px;flex:none" aria-label="Discount type"><option value="pct">%</option><option value="amt">Amt</option></select>
           </div>
         </div>
-        <div><label for="q_ship">Shipping / Other Charges</label><input type="number" id="q_ship" min="0" step="any" value="0"></div>
+        <div><label for="q_ship">Shipping / Other Charges</label><input type="number" inputmode="decimal" id="q_ship" min="0" step="any" value="0"></div>
         <div><label for="q_round">Round Off Total</label>
           <select id="q_round"><option value="1">Yes</option><option value="0">No</option></select>
         </div>
@@ -232,9 +271,20 @@
 
   <!-- ================= PREVIEW ================= -->
   <section class="preview-wrap">
-    <div class="paper" id="paper"></div>
+    <div class="paper-fit" id="paperFit"><div class="paper" id="paper"></div></div>
   </section>
 </main>
+
+<!-- Phone bottom bar -->
+<nav class="mbar" aria-label="Quick actions">
+  <div class="seg" role="tablist">
+    <button data-view="edit" class="on" role="tab">Edit</button>
+    <button data-view="preview" role="tab">Preview</button>
+  </div>
+  <div class="mtotal"><span>Total</span><b id="m_total">₹0.00</b></div>
+  <button class="btn" id="m_save" aria-label="Save">💾</button>
+  <button class="btn primary" id="m_pdf">⬇ PDF</button>
+</nav>
 
 <!-- Saved quotes modal -->
 <div class="modal-bg" id="savedModal">
@@ -257,8 +307,8 @@
     <p class="hint" style="margin-top:0">Fill this once — it's used on every quotation.</p>
     <div class="grid2">
       <div class="full"><label for="s_name">Business Name *</label><input id="s_name"></div>
-      <div><label for="s_phone">Phone</label><input id="s_phone"></div>
-      <div><label for="s_email">Email</label><input id="s_email"></div>
+      <div><label for="s_phone">Phone</label><input id="s_phone" type="tel"></div>
+      <div><label for="s_email">Email</label><input id="s_email" type="email"></div>
       <div class="full"><label for="s_address">Address</label><textarea id="s_address" rows="2"></textarea></div>
       <div><label for="s_gstin">GSTIN / Tax ID</label><input id="s_gstin"></div>
       <div><label for="s_web">Website</label><input id="s_web"></div>
@@ -274,12 +324,12 @@
       </div>
       <div><label for="s_color">Theme Colour</label><input type="color" id="s_color" style="height:38px;padding:2px"></div>
       <div><label for="s_prefix">Quote Number Prefix</label><input id="s_prefix"></div>
-      <div><label for="s_next">Next Number</label><input type="number" id="s_next" min="1"></div>
-      <div><label for="s_validity">Default Validity (days)</label><input type="number" id="s_validity" min="0"></div>
-      <div><label for="s_tax">Default Tax %</label><input type="number" id="s_tax" min="0" step="any"></div>
+      <div><label for="s_next">Next Number</label><input type="number" inputmode="decimal" id="s_next" min="1"></div>
+      <div><label for="s_validity">Default Validity (days)</label><input type="number" inputmode="decimal" id="s_validity" min="0"></div>
+      <div><label for="s_tax">Default Tax %</label><input type="number" inputmode="decimal" id="s_tax" min="0" step="any"></div>
       <div class="full"><label for="s_terms">Default Terms & Conditions</label><textarea id="s_terms" rows="4"></textarea></div>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+    <div class="modal-foot" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="btn" data-close="settingsModal">Cancel</button>
       <button class="btn primary" id="b_savesettings">Save Details</button>
     </div>
@@ -499,11 +549,11 @@ function renderItems() {
         <button class="icon-btn" title="Remove" data-act="del" data-i="${i}">✕</button>
       </div>
       <div class="item-grid">
-        <div><label>Qty</label><input type="number" step="any" min="0" data-i="${i}" data-k="qty" value="${esc(it.qty)}"></div>
+        <div><label>Qty</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="qty" value="${esc(it.qty)}"></div>
         <div><label>Unit</label><input data-i="${i}" data-k="unit" value="${esc(it.unit)}" list="unitList"></div>
-        <div><label>Rate</label><input type="number" step="any" min="0" data-i="${i}" data-k="rate" value="${esc(it.rate)}"></div>
-        <div><label>Disc %</label><input type="number" step="any" min="0" max="100" data-i="${i}" data-k="disc" value="${esc(it.disc)}"></div>
-        <div><label>Tax %</label><input type="number" step="any" min="0" data-i="${i}" data-k="tax" value="${esc(it.tax)}" ${showTax ? '' : 'disabled'}></div>
+        <div><label>Rate</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="rate" value="${esc(it.rate)}"></div>
+        <div><label>Disc %</label><input type="number" inputmode="decimal" step="any" min="0" max="100" data-i="${i}" data-k="disc" value="${esc(it.disc)}"></div>
+        <div><label>Tax %</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="tax" value="${esc(it.tax)}" ${showTax ? '' : 'disabled'}></div>
       </div>
       <div class="grid2" style="margin-top:6px">
         <div><label>HSN/SAC (optional)</label><input data-i="${i}" data-k="hsn" value="${esc(it.hsn)}"></div>
@@ -634,6 +684,7 @@ function render() {
   if (lw > 220) { lw = 220; lhgt = lw / logoView.ratio; }
   lw = Math.round(lw); lhgt = Math.round(lhgt);
   $('paper').classList.toggle('wm', !!(logo && s.watermark !== false));
+  $('m_total').textContent = money(c.total);
 
   $('paper').innerHTML = `
     <div class="q-strip"></div>
@@ -701,7 +752,30 @@ function render() {
       <div class="line">For <b>${esc(s.name) || 'Your Business'}</b><br>Authorised Signatory</div>
     </div></div>
     <div class="q-foot">This is a computer-generated quotation.</div>`;
+  fitPaper();
 }
+
+/* Scale the A4 paper down to fit narrow screens (it stays an exact miniature of the PDF) */
+function fitPaper() {
+  const box = $('paperFit'), paper = $('paper');
+  const w = box.clientWidth;
+  if (!w) return;                                   // hidden (Edit tab on phones)
+  const scale = Math.min(1, w / 794);
+  paper.style.transform = scale < 1 ? `scale(${scale})` : '';
+  paper.classList.toggle('scaled', scale < 1);
+  box.style.height = Math.ceil(paper.offsetHeight * scale) + 'px';
+}
+const fitObserver = new ResizeObserver(() => fitPaper());
+fitObserver.observe($('paperFit')); fitObserver.observe($('paper'));
+
+/* Phone: switch between the form and the preview */
+function setView(v) {
+  document.body.dataset.view = v;
+  document.querySelectorAll('.seg button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  window.scrollTo(0, 0);
+  if (v === 'preview') fitPaper();
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setView(b.dataset.view));
 
 /* =========================================================
    Actions
@@ -756,9 +830,10 @@ function loadFonts() { // Noto Sans has the ₹ sign; without it the PDF falls b
 }
 
 async function downloadPDF() {
-  const btn = $('b_pdf');
+  const btns = [$('b_pdf'), $('m_pdf')];
   if (!settings.name) toast('Tip: add your business details in “My Business”');
-  btn.disabled = true; btn.textContent = 'Preparing PDF…';
+  if (btns[0].disabled) return;
+  btns.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = b.id === 'm_pdf' ? '…' : 'Preparing PDF…'; });
   try {
     if (q.client.name.trim() || q.client.company.trim()) await saveQuote(true);
     const [, fonts] = await Promise.all([loadLib(), loadFonts()]);
@@ -779,11 +854,11 @@ async function downloadPDF() {
   } catch (e) {
     toast('Could not create the PDF — check your internet connection and try again');
   } finally {
-    btn.disabled = false; btn.textContent = '⬇ Download PDF';
+    btns.forEach(b => { b.disabled = false; b.textContent = b.dataset.label; });
   }
 }
 
-function newQuote() { q = blankQuote(); lsSet(KEY.draft, q); fillEditor(); $('c_name').focus(); toast('New quotation started'); }
+function newQuote() { q = blankQuote(); lsSet(KEY.draft, q); fillEditor(); setView('edit'); $('c_name').focus(); toast('New quotation started'); }
 
 /* ---------- Saved list ---------- */
 const openModal = id => $(id).classList.add('open');
@@ -916,6 +991,8 @@ $('b_saved').onclick = () => { $('savedSearch').value = ''; renderSaved(); openM
 $('b_settings').onclick = openSettings;
 $('b_save').onclick = () => saveQuote();
 $('b_pdf').onclick = downloadPDF;
+$('m_pdf').onclick = downloadPDF;
+$('m_save').onclick = () => saveQuote();
 $('b_export').onclick = exportData;
 $('b_import').onclick = () => $('importFile').click();
 $('b_savesettings').onclick = saveSettings;
