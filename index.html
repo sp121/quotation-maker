@@ -68,7 +68,11 @@
   @media (max-width: 600px) { .paper { padding: 20px 16px; min-height: 0; font-size: 11.5px; } }
   .paper.export { box-shadow: none; padding: 0; min-height: 0; max-width: none; border-radius: 0; font-size: 12.5px; }
   .q-head { display: flex; justify-content: space-between; gap: 20px; border-bottom: 3px solid var(--qcolor, #2563eb); padding-bottom: 14px; }
-  .q-head img { max-height: 70px; max-width: 180px; margin-bottom: 6px; display: block; }
+  .q-brand { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .q-brand img { height: 96px; width: auto; max-width: 160px; object-fit: contain; display: block; }
+  .q-brand.wide { flex-direction: column; gap: 10px; }
+  .q-brand.wide img { height: auto; max-height: 84px; max-width: 280px; }
+  @media (max-width: 600px) { .q-brand img { height: 64px; max-width: 120px; } .q-brand.wide img { max-height: 56px; max-width: 200px; } }
   .q-company { font-size: 20px; font-weight: 700; color: var(--qcolor, #2563eb); }
   .q-title { text-align: right; }
   .q-title .big { font-size: 26px; font-weight: 800; letter-spacing: .08em; color: #111827; }
@@ -539,7 +543,15 @@ function changed() {
    Preview
    ========================================================= */
 function fmtDate(d) { if (!d) return ''; const x = new Date(d + 'T00:00'); return isNaN(x) ? esc(d) : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
-const safeImg = s => /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
+let logoRatio = 1, measuredLogo = '';
+function measureLogo(src) { // learn the logo's shape once, then re-render with the right layout
+  if (!src || src === measuredLogo) return;
+  measuredLogo = src;
+  const img = new Image();
+  img.onload = () => { const r = img.width / img.height || 1; if (Math.abs(r - logoRatio) > 0.01) { logoRatio = r; render(); } };
+  img.src = src;
+}
+const safeImg = s =>/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s || '') ? s : '';
 
 function render() {
   const c = calc(q), s = settings, showTax = q.taxmode !== 'none';
@@ -570,13 +582,16 @@ function render() {
   const cl = q.client;
   const clientLines = [cl.company && cl.name ? cl.company : '', cl.address, [cl.phone, cl.email].filter(Boolean).join(' | '), cl.gstin ? 'GSTIN: ' + cl.gstin : ''].filter(Boolean).map(esc).join('<br>');
   const logo = safeImg(s.logo), sign = safeImg(s.sign);
+  measureLogo(logo);
 
   $('paper').innerHTML = `
     <div class="q-head">
-      <div>
+      <div class="q-brand${logo && logoRatio > 2.2 ? ' wide' : ''}">
         ${logo ? `<img src="${logo}" alt="logo">` : ''}
-        <div class="q-company">${esc(s.name) || '<span style="color:#9ca3af">Your Business Name</span>'}</div>
-        <div class="pre" style="color:#4b5563;margin-top:4px">${companyLines || '<span style="color:#9ca3af">Click “My Business” to add your details</span>'}</div>
+        <div>
+          <div class="q-company">${esc(s.name) || '<span style="color:#9ca3af">Your Business Name</span>'}</div>
+          <div class="pre" style="color:#4b5563;margin-top:4px">${companyLines || '<span style="color:#9ca3af">Click “My Business” to add your details</span>'}</div>
+        </div>
       </div>
       <div class="q-title">
         <div class="big">QUOTATION</div>
@@ -800,11 +815,11 @@ function readImage(input, key) {
     const img = new Image(), r = new FileReader();
     r.onload = () => { img.src = r.result; };
     img.onload = () => { // shrink to a small JPEG on white so it stores easily
-      const max = 360, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const max = key === 'logo' ? 900 : 600, scale = Math.min(1, max / Math.max(img.width, img.height));
       const cv = document.createElement('canvas'); cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
       const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.drawImage(img, 0, 0, cv.width, cv.height);
-      pendingImg[key] = cv.toDataURL('image/jpeg', 0.88);
+      pendingImg[key] = cv.toDataURL('image/jpeg', 0.92);
     };
     img.onerror = () => toast('Could not read that image');
     r.readAsDataURL(f);

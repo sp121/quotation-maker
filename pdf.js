@@ -57,28 +57,36 @@
     const ensure = h => { if (y + h > BOTTOM) { doc.addPage(); y = M; } };
 
     /* ---------------- Header ---------------- */
-    const leftW = 108;
-    let ly = y;
+    const leftW = 120;                                  // room left of the QUOTATION block
+    let tx = M, textW = leftW, ly = y, logoBottom = y;
     if (s.logo && /^data:image\/(png|jpe?g)/i.test(s.logo)) {
       try {
-        const p = doc.getImageProperties(s.logo);
-        let h = 18, w = h * p.width / p.height;
-        if (w > 55) { w = 55; h = w * p.height / p.width; }
-        doc.addImage(s.logo, /png/i.test(s.logo.slice(0, 20)) ? 'PNG' : 'JPEG', M, ly, w, h);
-        ly += h + 3;
+        const p = doc.getImageProperties(s.logo), r = p.width / p.height;
+        let w, h;
+        if (r <= 2.2) {                                 // square-ish logo: beside the text
+          h = 26; w = h * r;
+          if (w > 42) { w = 42; h = w / r; }
+          doc.addImage(s.logo, /png/i.test(s.logo.slice(0, 20)) ? 'PNG' : 'JPEG', M, y, w, h, undefined, 'SLOW');
+          tx = M + w + 5; textW = leftW - w - 5; logoBottom = y + h;
+        } else {                                        // wide logo: above the text
+          w = Math.min(75, 22 * r); h = w / r;
+          doc.addImage(s.logo, /png/i.test(s.logo.slice(0, 20)) ? 'PNG' : 'JPEG', M, y, w, h, undefined, 'SLOW');
+          ly = y + h + 3; logoBottom = ly;
+        }
       } catch (e) { /* skip a broken image */ }
     }
     font('bold', 16, accent);
-    const nameLines = wrap(s.name || 'Your Business Name', leftW);
-    doc.text(nameLines, M, ly + 5.2);
-    ly += 5.2 + (nameLines.length - 1) * lh(16) + 2;
+    const nameLines = wrap(s.name || 'Your Business Name', textW);
+    doc.text(nameLines, tx, ly + 5.6);
+    ly += 5.6 + (nameLines.length - 1) * lh(16) + 1.5;
     font('normal', 8.8, [75, 85, 99]);
     const companyInfo = [s.address, [s.phone, s.email].filter(Boolean).join('  |  '), s.web, s.gstin ? 'GSTIN: ' + s.gstin : ''].filter(Boolean).join('\n');
     if (companyInfo) {
-      const lines = wrap(companyInfo, leftW);
-      doc.text(lines, M, ly + 3);
-      ly += 3 + lines.length * lh(8.8);
+      const lines = wrap(companyInfo, textW);
+      doc.text(lines, tx, ly + 3.4);
+      ly += 3.4 + lines.length * lh(8.8);
     }
+    ly = Math.max(ly, logoBottom);
 
     // right side: title + meta
     let ry = y;
