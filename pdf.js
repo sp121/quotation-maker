@@ -10,7 +10,7 @@
 
   function hexToRgb(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-    const n = parseInt(m ? m[1] : '2563eb', 16);
+    const n = parseInt(m ? m[1] : '1e4a95', 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
