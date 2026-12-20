@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quotation Maker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M9 8h10l5 5v11H9z' fill='white'/%3E%3Cpath d='M12 16h8M12 20h6' stroke='%232563eb' stroke-width='2'/%3E%3C/svg%3E">
 <meta name="claude:search" content="A quotation and estimate maker for small businesses. Fill in your business details once, add a client and line items with quantity, rate, discount and GST or other tax, and see a clean A4 quotation update live beside the form. Save quotes, reuse clients and products, and download a PDF. Also called a quote generator, estimate builder or proforma maker.">
 <style>
   :root {
@@ -45,7 +46,7 @@
   @media (max-width: 480px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
   input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--border); border-radius: 7px; background: var(--field); }
-  @media (max-width: 600px) { input, select, textarea { font-size: 16px; } }
+  @media (max-width: 1000px) { input, select, textarea { font-size: 16px; } }
   input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
   textarea { resize: vertical; min-height: 60px; }
   .full { grid-column: 1 / -1; }
@@ -53,9 +54,13 @@
 
   /* items editor */
   .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px; background: var(--soft); }
-  .item-top { display: flex; gap: 4px; align-items: center; margin-bottom: 6px; }
-  .item-top .num { font-weight: 600; color: var(--muted); width: 18px; flex: none; }
-  .item-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .item-top { display: flex; gap: 2px; align-items: center; margin-bottom: 6px; }
+  .item-top .num { font-weight: 700; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; flex: none; }
+  .item-top .icon-btn[disabled] { opacity: .3; cursor: default; }
+  .item-top .icon-btn.del:hover { color: var(--danger); }
+  .item-top .icon-btn:not(.del):hover { color: var(--accent); }
+  .item-desc { margin-bottom: 6px; }
+  .item-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   @media (max-width: 480px) { .item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .item-total { text-align: right; font-size: 12px; color: var(--muted); margin-top: 4px; }
   .item-total b { color: var(--text); }
@@ -170,6 +175,33 @@
     .seg button { padding: 0 10px; }
   }
 
+  /* ---------- Phone fixes from device testing ---------- */
+  .zoombar { display: none; }
+  .hide-xs { display: inline; }
+  @media (max-width: 1000px) {
+    /* comfortable tap targets */
+    .icon-btn { min-width: 40px; min-height: 40px; font-size: 18px; border-radius: 8px; }
+    .btn.sm { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+    /* hide the bottom bar while the keyboard is up, so it doesn't eat the screen */
+    body.typing .mbar { display: none; }
+    /* preview zoom */
+    .zoombar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .zoombar span { font-size: 12px; color: var(--muted); }
+    .paper-fit.zoomed { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
+  @media (max-width: 480px) {
+    /* two-row bottom bar: the total always shows in full */
+    .mbar { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; }
+    .mtotal { order: -1; flex: 1 0 100%; flex-direction: row; justify-content: space-between; align-items: baseline; padding: 0 2px; }
+    .mtotal span { font-size: 12px; }
+    .mtotal b { font-size: 17px; overflow: visible; }
+    .seg { flex: 1 1 auto; }
+    .seg button { flex: 1; }
+    main { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(118px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-width: 360px) { .hide-xs { display: none; } }
+
   @page { size: A4; margin: 10mm; }
   @media print {
     body { background: #fff; }
@@ -177,7 +209,7 @@
     main { display: block; padding: 0; }
     .preview-wrap { position: static; display: block !important; }
     .paper-fit { height: auto !important; }
-    .paper { box-shadow: none; padding: 0; width: auto; min-height: 0; transform: none !important; }
+    .paper { box-shadow: none; padding: 0; width: auto; min-height: 0; transform: none !important; margin: 0 !important; }
     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     tr { page-break-inside: avoid; }
   }
@@ -191,7 +223,7 @@
   <span class="bar-break"></span>
   <button class="btn" id="b_new">＋ New</button>
   <button class="btn" id="b_saved">📂 Saved</button>
-  <button class="btn" id="b_settings">⚙️ My Business</button>
+  <button class="btn" id="b_settings">⚙️ <span class="hide-xs">My </span>Business</button>
   <button class="btn" id="b_save">💾 Save</button>
   <button class="btn primary" id="b_pdf">⬇ Download PDF</button>
 </header>
@@ -271,6 +303,7 @@
 
   <!-- ================= PREVIEW ================= -->
   <section class="preview-wrap">
+    <div class="zoombar"><span id="zoomHint">Showing the full page</span><button class="btn sm" id="b_zoom">🔍 Zoom in</button></div>
     <div class="paper-fit" id="paperFit"><div class="paper" id="paper"></div></div>
   </section>
 </main>
@@ -542,23 +575,22 @@ function renderItems() {
   $('items').innerHTML = q.items.map((it, i) => `
     <div class="item">
       <div class="item-top">
-        <span class="num">${i + 1}</span>
-        <input data-i="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="Item / service description" list="productList" aria-label="Item ${i + 1} description">
-        <button class="icon-btn" title="Move up" data-act="up" data-i="${i}">↑</button>
-        <button class="icon-btn" title="Duplicate" data-act="dup" data-i="${i}">⧉</button>
-        <button class="icon-btn" title="Remove" data-act="del" data-i="${i}">✕</button>
+        <span class="num">Item ${i + 1}</span>
+        <span style="flex:1"></span>
+        <button class="icon-btn" title="Move up" aria-label="Move item ${i + 1} up" data-act="up" data-i="${i}" ${i ? '' : 'disabled'}>↑</button>
+        <button class="icon-btn" title="Duplicate" aria-label="Duplicate item ${i + 1}" data-act="dup" data-i="${i}">⧉</button>
+        <button class="icon-btn del" title="Remove" aria-label="Remove item ${i + 1}" data-act="del" data-i="${i}">✕</button>
       </div>
+      <input class="item-desc" data-i="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="Item / service description" list="productList" aria-label="Item ${i + 1} description">
       <div class="item-grid">
         <div><label>Qty</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="qty" value="${esc(it.qty)}"></div>
         <div><label>Unit</label><input data-i="${i}" data-k="unit" value="${esc(it.unit)}" list="unitList"></div>
         <div><label>Rate</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="rate" value="${esc(it.rate)}"></div>
         <div><label>Disc %</label><input type="number" inputmode="decimal" step="any" min="0" max="100" data-i="${i}" data-k="disc" value="${esc(it.disc)}"></div>
         <div><label>Tax %</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="tax" value="${esc(it.tax)}" ${showTax ? '' : 'disabled'}></div>
+        <div><label>HSN/SAC</label><input data-i="${i}" data-k="hsn" value="${esc(it.hsn)}" placeholder="optional"></div>
       </div>
-      <div class="grid2" style="margin-top:6px">
-        <div><label>HSN/SAC (optional)</label><input data-i="${i}" data-k="hsn" value="${esc(it.hsn)}"></div>
-        <div class="item-total" style="align-self:end">Amount: <b id="lt_${i}"></b></div>
-      </div>
+      <div class="item-total" style="margin-top:6px">Amount: <b id="lt_${i}"></b></div>
     </div>`).join('');
   updateLineTotals();
 }
@@ -760,11 +792,24 @@ function fitPaper() {
   const box = $('paperFit'), paper = $('paper');
   const w = box.clientWidth;
   if (!w) return;                                   // hidden (Edit tab on phones)
-  const scale = Math.min(1, w / 794);
+  const fit = Math.min(1, w / 794);
+  const scale = zoomed ? Math.max(fit, Math.min(1, 1.9 * fit)) : fit;   // zoom ≈ 2× on phones, capped at real size
+  box.classList.toggle('zoomed', zoomed && scale > fit);
   paper.style.transform = scale < 1 ? `scale(${scale})` : '';
+  paper.style.marginRight = scale < 1 ? `${Math.floor(794 * (scale - 1))}px` : '';   // so sideways scrolling ends at the page edge
   paper.classList.toggle('scaled', scale < 1);
   box.style.height = Math.ceil(paper.offsetHeight * scale) + 'px';
+  $('b_zoom').textContent = zoomed ? '↔ Fit to screen' : '🔍 Zoom in';
+  $('zoomHint').textContent = zoomed ? 'Swipe sideways to see the rest' : 'Showing the full page';
 }
+let zoomed = false;
+$('b_zoom').onclick = () => { zoomed = !zoomed; fitPaper(); };
+$('paper').addEventListener('dblclick', () => { if (innerWidth <= 1000) { zoomed = !zoomed; fitPaper(); } });
+
+/* Phone: hide the bottom bar while typing (the keyboard needs the space) */
+const isField = el => el && el.matches && el.matches('input:not([type=checkbox]):not([type=file]):not([type=color]), textarea, select');
+document.addEventListener('focusin', e => { if (isField(e.target)) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('typing'); }, 120));
 const fitObserver = new ResizeObserver(() => fitPaper());
 fitObserver.observe($('paperFit')); fitObserver.observe($('paper'));
 
