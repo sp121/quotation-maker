@@ -121,6 +121,29 @@
   .modal.small { max-width: 400px; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .modal-head h3 { margin: 0; font-size: 17px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .ask-btns { display: flex; justify-content: flex-end; gap: 8px; }
+  .backup-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .sec { margin: 18px 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .imgpick { display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: var(--soft); }
+  .imgpick .thumb { width: 84px; height: 56px; flex: none; border-radius: 6px; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; font-size: 11px; color: #9ca3af; overflow: hidden; text-align: center; }
+  .imgpick .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .imgpick-btns { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .imgpick-btns .btn { text-align: center; width: 100%; }
+  label.btn { color: var(--text); font-size: 13px; margin: 0; display: block; }
+  label.btn:focus-within, .imgpick input:focus-visible ~ * { outline: 2px solid var(--accent); }
+  .imgpick:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .switch { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; color: var(--text); padding: 6px 0; margin: 0; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch .track { width: 44px; height: 26px; border-radius: 99px; background: var(--border); position: relative; flex: none; transition: background .15s; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .15s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(18px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .colorpick { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px 4px 4px; background: var(--field); }
+  .colorpick input { width: 44px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
+  .colorpick span { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); text-transform: uppercase; }
   .list-row { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; flex-wrap: wrap; }
   .list-row .info { flex: 1 1 200px; }
   .list-row .info b { display: block; }
@@ -161,11 +184,18 @@
     .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 
     /* settings / saved / confirm open as full-screen sheets */
-    .modal-bg { padding: 0; align-items: stretch; }
-    .modal { max-width: none; border-radius: 0; min-height: 100%; padding: 0 14px 14px; }
-    .modal.small { min-height: 0; margin: auto 16px; border-radius: 12px; padding: 18px; align-self: center; }
-    .modal-head { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 14px 0 10px; margin-bottom: 6px; border-bottom: 1px solid var(--border); }
-    .modal-foot { position: sticky; bottom: 0; background: var(--panel); padding: 10px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+    .modal-bg { padding: 0; }
+    .modal-bg.open { display: block; }
+    .modal { max-width: none; border-radius: 0; min-height: 100%; padding: 0 16px 0; }
+    #askModal.open { display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal.small { min-height: 0; margin: 0; border-radius: 14px; padding: 20px; max-width: 420px; }
+    .ask-btns .btn { flex: 1; min-height: 46px; }
+    .modal-head { position: sticky; top: 0; z-index: 3; background: var(--panel); padding: 14px 16px 10px; margin: 0 -16px 8px; border-bottom: 1px solid var(--border); }
+    .modal-foot { position: sticky; bottom: 0; z-index: 2; background: var(--panel); margin: 16px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+    #savedModal .modal { padding-bottom: 20px; }
+    .backup-row .btn { flex: 1; }
+    .modal-open .mbar { display: none; }
+    body.modal-open { overflow: hidden; }
     .modal-foot .btn { flex: 1; min-height: 46px; }
     .list-row .btn.sm { min-height: 38px; padding: 6px 12px; font-size: 13px; }
     .icon-btn { padding: 8px 10px; }
@@ -200,6 +230,7 @@
     main { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
     .toast { bottom: calc(118px + env(safe-area-inset-bottom)); }
   }
+  @media (max-width: 480px) { .full-sm { grid-column: 1 / -1; } }
   @media (max-width: 360px) { .hide-xs { display: none; } }
 
   @page { size: A4; margin: 10mm; }
@@ -265,7 +296,7 @@
     <div class="card">
       <h2>Tax & Charges</h2>
       <div class="grid2">
-        <div><label for="q_taxmode">Tax Type</label>
+        <div class="full-sm"><label for="q_taxmode">Tax Type</label>
           <select id="q_taxmode">
             <option value="intra">GST – Same State (CGST + SGST)</option>
             <option value="inter">GST – Other State (IGST)</option>
@@ -279,7 +310,7 @@
             <select id="q_disctype" style="width:72px;flex:none" aria-label="Discount type"><option value="pct">%</option><option value="amt">Amt</option></select>
           </div>
         </div>
-        <div><label for="q_ship">Shipping / Other Charges</label><input type="number" inputmode="decimal" id="q_ship" min="0" step="any" value="0"></div>
+        <div><label for="q_ship">Shipping / Other</label><input type="number" inputmode="decimal" id="q_ship" min="0" step="any" value="0"></div>
         <div><label for="q_round">Round Off Total</label>
           <select id="q_round"><option value="1">Yes</option><option value="0">No</option></select>
         </div>
@@ -325,7 +356,7 @@
     <div class="modal-head"><h3>Saved Quotations</h3><button class="icon-btn" data-close="savedModal" aria-label="Close">✕</button></div>
     <input id="savedSearch" placeholder="Search by client, number…" style="margin-bottom:10px">
     <div id="savedList"></div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+    <div class="backup-row">
       <button class="btn sm" id="b_export">⬇ Backup all data</button>
       <button class="btn sm" id="b_import">⬆ Restore backup</button>
       <input type="file" id="importFile" accept=".json" hidden>
@@ -338,31 +369,61 @@
   <div class="modal">
     <div class="modal-head"><h3>My Business Details</h3><button class="icon-btn" data-close="settingsModal" aria-label="Close">✕</button></div>
     <p class="hint" style="margin-top:0">Fill this once — it's used on every quotation.</p>
+
+    <h4 class="sec">Business</h4>
     <div class="grid2">
-      <div class="full"><label for="s_name">Business Name *</label><input id="s_name"></div>
+      <div class="full"><label for="s_name">Business Name *</label><input id="s_name" autocomplete="organization"></div>
       <div><label for="s_phone">Phone</label><input id="s_phone" type="tel"></div>
       <div><label for="s_email">Email</label><input id="s_email" type="email"></div>
       <div class="full"><label for="s_address">Address</label><textarea id="s_address" rows="2"></textarea></div>
-      <div><label for="s_gstin">GSTIN / Tax ID</label><input id="s_gstin"></div>
-      <div><label for="s_web">Website</label><input id="s_web"></div>
+      <div><label for="s_gstin">GSTIN / Tax ID</label><input id="s_gstin" autocapitalize="characters"></div>
+      <div><label for="s_web">Website</label><input id="s_web" type="url" inputmode="url"></div>
       <div class="full"><label for="s_bank">Bank Details (shown on quote, optional)</label><textarea id="s_bank" rows="2" placeholder="Bank, A/C No., IFSC, UPI…"></textarea></div>
-      <div><label for="s_logo">Logo</label><input type="file" id="s_logo" accept="image/*"><button class="btn sm" style="margin-top:4px" id="b_rmlogo">Remove logo</button></div>
-      <div><label for="s_sign">Signature / Stamp</label><input type="file" id="s_sign" accept="image/*"><button class="btn sm" style="margin-top:4px" id="b_rmsign">Remove signature</button></div>
-      <div class="full"><label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);cursor:pointer"><input type="checkbox" id="s_watermark" style="width:18px;height:18px"> Show my logo as a faint watermark on the quotation</label></div>
+    </div>
+
+    <h4 class="sec">Logo & signature</h4>
+    <div class="grid2">
+      <div class="imgpick">
+        <div class="thumb" id="logoThumb">No logo</div>
+        <div class="imgpick-btns">
+          <label class="btn sm" for="s_logo">Upload logo</label>
+          <button class="btn sm danger" id="b_rmlogo">Remove</button>
+        </div>
+        <input type="file" id="s_logo" accept="image/*" class="vh">
+      </div>
+      <div class="imgpick">
+        <div class="thumb" id="signThumb">No signature</div>
+        <div class="imgpick-btns">
+          <label class="btn sm" for="s_sign">Upload signature</label>
+          <button class="btn sm danger" id="b_rmsign">Remove</button>
+        </div>
+        <input type="file" id="s_sign" accept="image/*" class="vh">
+      </div>
+      <label class="switch full" for="s_watermark">
+        <input type="checkbox" id="s_watermark" role="switch">
+        <span class="track"></span>
+        <span>Show my logo as a faint watermark</span>
+      </label>
+    </div>
+
+    <h4 class="sec">Quotation defaults</h4>
+    <div class="grid2">
       <div><label for="s_currency">Currency</label>
         <select id="s_currency">
           <option value="₹">₹ INR</option><option value="$">$ USD</option><option value="€">€ EUR</option>
           <option value="£">£ GBP</option><option value="AED ">AED</option><option value="">None</option>
         </select>
       </div>
-      <div><label for="s_color">Theme Colour</label><input type="color" id="s_color" style="height:38px;padding:2px"></div>
-      <div><label for="s_prefix">Quote Number Prefix</label><input id="s_prefix"></div>
-      <div><label for="s_next">Next Number</label><input type="number" inputmode="decimal" id="s_next" min="1"></div>
-      <div><label for="s_validity">Default Validity (days)</label><input type="number" inputmode="decimal" id="s_validity" min="0"></div>
+      <div><label for="s_color">Theme Colour</label>
+        <div class="colorpick"><input type="color" id="s_color"><span id="s_colorHex"></span></div>
+      </div>
+      <div><label for="s_prefix">Quote No. Prefix</label><input id="s_prefix"></div>
+      <div><label for="s_next">Next Number</label><input type="number" inputmode="numeric" id="s_next" min="1"></div>
+      <div><label for="s_validity">Valid for (days)</label><input type="number" inputmode="numeric" id="s_validity" min="0"></div>
       <div><label for="s_tax">Default Tax %</label><input type="number" inputmode="decimal" id="s_tax" min="0" step="any"></div>
       <div class="full"><label for="s_terms">Default Terms & Conditions</label><textarea id="s_terms" rows="4"></textarea></div>
     </div>
-    <div class="modal-foot" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+    <div class="modal-foot">
       <button class="btn" data-close="settingsModal">Cancel</button>
       <button class="btn primary" id="b_savesettings">Save Details</button>
     </div>
@@ -373,7 +434,7 @@
 <div class="modal-bg" id="askModal">
   <div class="modal small">
     <p id="askText" style="margin:0 0 16px;font-size:15px"></p>
-    <div style="display:flex;justify-content:flex-end;gap:8px">
+    <div class="ask-btns">
       <button class="btn" id="askNo">Cancel</button>
       <button class="btn primary" id="askYes">Yes</button>
     </div>
@@ -408,8 +469,8 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add
 function ask(text, yes = 'Yes') {
   return new Promise(res => {
     $('askText').textContent = text; $('askYes').textContent = yes;
-    $('askModal').classList.add('open');
-    const done = v => { $('askModal').classList.remove('open'); $('askYes').onclick = $('askNo').onclick = null; res(v); };
+    $('askModal').classList.add('open'); document.body.classList.add('modal-open');
+    const done = v => { $('askModal').classList.remove('open'); document.body.classList.toggle('modal-open', !!document.querySelector('.modal-bg.open')); $('askYes').onclick = $('askNo').onclick = null; res(v); };
     $('askYes').onclick = () => done(true); $('askNo').onclick = () => done(false);
     $('askYes').focus();
   });
@@ -806,10 +867,19 @@ let zoomed = false;
 $('b_zoom').onclick = () => { zoomed = !zoomed; fitPaper(); };
 $('paper').addEventListener('dblclick', () => { if (innerWidth <= 1000) { zoomed = !zoomed; fitPaper(); } });
 
-/* Phone: hide the bottom bar while typing (the keyboard needs the space) */
+/* Phone: hide the bottom bar only while the on-screen keyboard is actually open */
 const isField = el => el && el.matches && el.matches('input:not([type=checkbox]):not([type=file]):not([type=color]), textarea, select');
-document.addEventListener('focusin', e => { if (isField(e.target)) document.body.classList.add('typing'); });
-document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) document.body.classList.remove('typing'); }, 120));
+const vv = window.visualViewport;
+const fullH = {};   // keyboard-free height for each screen width (a keyboard never changes the width; rotating does)
+function checkKeyboard() {
+  const h = vv ? vv.height : innerHeight, k = Math.round(vv ? vv.width : innerWidth), typing = isField(document.activeElement);
+  fullH[k] = typing ? Math.max(fullH[k] || 0, h) : h;
+  document.body.classList.toggle('typing', typing && h < fullH[k] - Math.min(150, fullH[k] * 0.25));
+}
+if (vv) vv.addEventListener('resize', checkKeyboard);
+addEventListener('resize', checkKeyboard);
+document.addEventListener('focusin', () => setTimeout(checkKeyboard, 350));
+document.addEventListener('focusout', () => setTimeout(checkKeyboard, 150));
 const fitObserver = new ResizeObserver(() => fitPaper());
 fitObserver.observe($('paperFit')); fitObserver.observe($('paper'));
 
@@ -906,8 +976,9 @@ async function downloadPDF() {
 function newQuote() { q = blankQuote(); lsSet(KEY.draft, q); fillEditor(); setView('edit'); $('c_name').focus(); toast('New quotation started'); }
 
 /* ---------- Saved list ---------- */
-const openModal = id => $(id).classList.add('open');
-const closeModal = id => $(id).classList.remove('open');
+const syncModalState = () => document.body.classList.toggle('modal-open', !!document.querySelector('.modal-bg.open'));
+const openModal = id => { $(id).classList.add('open'); $(id).scrollTop = 0; syncModalState(); };
+const closeModal = id => { $(id).classList.remove('open'); syncModalState(); };
 document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m && m.id !== 'askModal') closeModal(m.id); }));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
 
@@ -981,6 +1052,7 @@ function openSettings() {
   SFIELDS.forEach(k => $('s_' + k).value = settings[k] ?? '');
   $('s_watermark').checked = settings.watermark !== false;
   $('s_logo').value = ''; $('s_sign').value = ''; pendingImg = {};
+  updateThumbs();
   openModal('settingsModal');
 }
 function readImage(input, key) {
@@ -1001,6 +1073,7 @@ function readImage(input, key) {
         const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height);
         o.drawImage(t, 0, 0, out.width, out.height);
         pendingImg[key] = out.toDataURL('image/jpeg', 0.92);
+        updateThumbs();
       };
       t.src = trimmed;
     };
@@ -1009,8 +1082,17 @@ function readImage(input, key) {
   });
 }
 readImage($('s_logo'), 'logo'); readImage($('s_sign'), 'sign');
-$('b_rmlogo').onclick = () => { pendingImg.logo = ''; $('s_logo').value = ''; toast('Logo will be removed when you save'); };
-$('b_rmsign').onclick = () => { pendingImg.sign = ''; $('s_sign').value = ''; toast('Signature will be removed when you save'); };
+$('b_rmlogo').onclick = () => { pendingImg.logo = ''; $('s_logo').value = ''; updateThumbs(); };
+$('b_rmsign').onclick = () => { pendingImg.sign = ''; $('s_sign').value = ''; updateThumbs(); };
+function updateThumbs() {
+  for (const [key, el, empty] of [['logo', 'logoThumb', 'No logo'], ['sign', 'signThumb', 'No signature']]) {
+    const src = safeImg(key in pendingImg ? pendingImg[key] : settings[key]);
+    $(el).innerHTML = src ? `<img src="${src}" alt="">` : empty;
+    $(key === 'logo' ? 'b_rmlogo' : 'b_rmsign').disabled = !src;
+  }
+  $('s_colorHex').textContent = $('s_color').value;
+}
+$('s_color').addEventListener('input', () => { $('s_colorHex').textContent = $('s_color').value; });
 
 async function saveSettings() {
   await ready;
@@ -1045,7 +1127,7 @@ $('b_savesettings').onclick = saveSettings;
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveQuote(); }
   if ((e.ctrlKey || e.metaKey) && e.key === 'p') { e.preventDefault(); downloadPDF(); }
-  if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => { if (m.id !== 'askModal') m.classList.remove('open'); });
+  if (e.key === 'Escape') { document.querySelectorAll('.modal-bg.open').forEach(m => { if (m.id !== 'askModal') m.classList.remove('open'); }); syncModalState(); }
 });
 
 /* ---------- start ---------- */
