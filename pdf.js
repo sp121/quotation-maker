@@ -54,79 +54,114 @@
     const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
 
     let y = M;
-    const ensure = h => { if (y + h > BOTTOM) { doc.addPage(); y = M; } };
+    const imgType = src => /^data:image\/png/i.test(src) ? 'PNG' : 'JPEG';
+    const okImg = src => /^data:image\/(png|jpe?g)/i.test(src || '');
+
+    /* ---------------- Watermark (faint logo behind each page) ---------------- */
+    const marked = new Set();
+    let wm = null;
+    if (s.watermark !== false && okImg(s.logo)) {
+      try { const p = doc.getImageProperties(s.logo); wm = { r: p.width / p.height }; } catch (e) { wm = null; }
+    }
+    const watermark = () => {
+      const pg = doc.internal.getCurrentPageInfo().pageNumber;
+      if (!wm || marked.has(pg)) return;
+      marked.add(pg);
+      let w = 120, h = w / wm.r;
+      if (h > 120) { h = 120; w = h * wm.r; }
+      try {
+        doc.setGState(new doc.GState({ opacity: 0.06 }));
+        doc.addImage(s.logo, imgType(s.logo), (PAGE_W - w) / 2, (PAGE_H - h) / 2 + 8, w, h, 'logo', 'SLOW');
+      } finally { doc.setGState(new doc.GState({ opacity: 1 })); }
+    };
+    watermark();
+    const ensure = h => { if (y + h > BOTTOM) { doc.addPage(); y = M; watermark(); } };
 
     /* ---------------- Header ---------------- */
-    const leftW = 120;                                  // room left of the QUOTATION block
-    let tx = M, textW = leftW, ly = y, logoBottom = y;
-    if (s.logo && /^data:image\/(png|jpe?g)/i.test(s.logo)) {
-      try {
-        const p = doc.getImageProperties(s.logo), r = p.width / p.height;
-        let w, h;
-        if (r <= 2.2) {                                 // square-ish logo: beside the text
-          h = 26; w = h * r;
-          if (w > 42) { w = 42; h = w / r; }
-          doc.addImage(s.logo, /png/i.test(s.logo.slice(0, 20)) ? 'PNG' : 'JPEG', M, y, w, h, undefined, 'SLOW');
-          tx = M + w + 5; textW = leftW - w - 5; logoBottom = y + h;
-        } else {                                        // wide logo: above the text
-          w = Math.min(75, 22 * r); h = w / r;
-          doc.addImage(s.logo, /png/i.test(s.logo.slice(0, 20)) ? 'PNG' : 'JPEG', M, y, w, h, undefined, 'SLOW');
-          ly = y + h + 3; logoBottom = ly;
-        }
-      } catch (e) { /* skip a broken image */ }
-    }
-    font('bold', 16, accent);
-    const nameLines = wrap(s.name || 'Your Business Name', textW);
-    doc.text(nameLines, tx, ly + 5.6);
-    ly += 5.6 + (nameLines.length - 1) * lh(16) + 1.5;
-    font('normal', 8.8, [75, 85, 99]);
-    const companyInfo = [s.address, [s.phone, s.email].filter(Boolean).join('  |  '), s.web, s.gstin ? 'GSTIN: ' + s.gstin : ''].filter(Boolean).join('\n');
-    if (companyInfo) {
-      const lines = wrap(companyInfo, textW);
-      doc.text(lines, tx, ly + 3.4);
-      ly += 3.4 + lines.length * lh(8.8);
-    }
-    ly = Math.max(ly, logoBottom);
+    doc.setFillColor(...accent); doc.rect(0, 0, PAGE_W, 3, 'F');   // colour strip
+    y = 13;
 
-    // right side: title + meta
+    // right block: title + meta (fixed width so the left block knows its room)
+    const RIGHT_W = 62, rx = PAGE_W - M;
     let ry = y;
-    font('bold', 22, DARK);
-    doc.text('QUOTATION', PAGE_W - M, ry + 7.5, { align: 'right', charSpace: 0.6 });
-    ry += 13;
-    const meta = [['Quote #', q.no], ['Date', fmtDate(q.date)]];
+    font('bold', 20, accent);
+    doc.text('QUOTATION', rx, ry + 6.5, { align: 'right', charSpace: 1 });
+    ry += 12;
+    const meta = [['Quote No.', q.no], ['Date', fmtDate(q.date)]];
     if (q.valid) meta.push(['Valid Until', fmtDate(q.valid)]);
     meta.forEach(([k, v]) => {
-      font('normal', 9, GRAY); doc.text(T(k), PAGE_W - M - 34, ry, { align: 'right' });
-      font(k === 'Quote #' ? 'bold' : 'normal', 9, DARK); doc.text(T(v), PAGE_W - M, ry, { align: 'right' });
-      ry += lh(9) + 0.6;
+      font('normal', 8.8, GRAY); doc.text(T(k), rx - 30, ry, { align: 'right' });
+      font('bold', 8.8, DARK); doc.text(T(v), rx, ry, { align: 'right' });
+      ry += lh(8.8) + 0.8;
     });
 
-    y = Math.max(ly, ry) + 2;
-    doc.setDrawColor(...accent); doc.setLineWidth(0.9); doc.line(M, y, PAGE_W - M, y);
-    y += 7;
+    // left block: logo | divider | name + details, vertically centred together
+    const leftW = PAGE_W - 2 * M - RIGHT_W - 6;
+    let logo = null;
+    if (okImg(s.logo)) {
+      try {
+        const p = doc.getImageProperties(s.logo), r = p.width / p.height;
+        // same visual weight for any shape: keep the area constant, then clamp
+        let w = Math.sqrt(820 * r), h = Math.sqrt(820 / r);
+        if (h > 28) { h = 28; w = h * r; }
+        if (w > 52) { w = 52; h = w / r; }
+        logo = { w, h };
+      } catch (e) { logo = null; }
+    }
+    const tx = logo ? M + logo.w + 9 : M;
+    const textW = leftW - (tx - M);
+    font('bold', 15, DARK);
+    const nameLines = wrap(s.name || 'Your Business Name', textW);
+    font('normal', 8.6, [75, 85, 99]);
+    const companyInfo = [s.address, [s.phone, s.email].filter(Boolean).join('  ·  '), s.web, s.gstin ? 'GSTIN: ' + s.gstin : ''].filter(Boolean).join('\n');
+    const infoLines = companyInfo ? wrap(companyInfo, textW) : [];
+    const textH = nameLines.length * lh(15) + (infoLines.length ? 1.2 + infoLines.length * lh(8.6) : 0);
+    const blockH = Math.max(logo ? logo.h : 0, textH);
+    if (logo) {
+      doc.addImage(s.logo, imgType(s.logo), M, y + (blockH - logo.h) / 2, logo.w, logo.h, 'logo', 'SLOW');
+      doc.setDrawColor(...LINE); doc.setLineWidth(0.3);
+      doc.line(M + logo.w + 4.5, y + 1, M + logo.w + 4.5, y + blockH - 1);
+    }
+    let hy = y + (blockH - textH) / 2;
+    font('bold', 15, DARK);
+    doc.text(nameLines, tx, hy + lh(15) * 0.75);
+    hy += nameLines.length * lh(15) + 1.2;
+    if (infoLines.length) { font('normal', 8.6, [75, 85, 99]); doc.text(infoLines, tx, hy + lh(8.6) * 0.75); }
 
-    /* ---------------- Client / Subject ---------------- */
+    y = Math.max(y + blockH, ry - 2) + 6;
+    doc.setDrawColor(...LINE); doc.setLineWidth(0.35); doc.line(M, y, PAGE_W - M, y);
+    y += 6;
+
+    /* ---------------- Client / Subject panel ---------------- */
     const cl = q.client;
-    font('bold', 7.8, GRAY); doc.text('QUOTATION FOR', M, y, { charSpace: 0.3 });
-    if (q.subject) doc.text('SUBJECT', PAGE_W - M, y, { align: 'right', charSpace: 0.3 });
-    y += 5;
-    let cy = y;
+    const pad = 4.5, colW = q.subject ? 100 : PAGE_W - 2 * M - 2 * pad;
     font('bold', 11.5, DARK);
-    const cname = wrap(cl.name || cl.company || '—', 105);
-    doc.text(cname, M, cy); cy += cname.length * lh(11.5);
-    const clientInfo = [cl.company && cl.name ? cl.company : '', cl.address, [cl.phone, cl.email].filter(Boolean).join('  |  '), cl.gstin ? 'GSTIN: ' + cl.gstin : ''].filter(Boolean).join('\n');
-    if (clientInfo) {
-      font('normal', 9, [75, 85, 99]);
-      const lines = wrap(clientInfo, 105);
-      doc.text(lines, M, cy); cy += lines.length * lh(9);
+    const cname = wrap(cl.name || cl.company || '—', colW);
+    font('normal', 8.8, [75, 85, 99]);
+    const clientInfo = [cl.company && cl.name ? cl.company : '', cl.address, [cl.phone, cl.email].filter(Boolean).join('  ·  '), cl.gstin ? 'GSTIN: ' + cl.gstin : ''].filter(Boolean).join('\n');
+    const cLines = clientInfo ? wrap(clientInfo, colW) : [];
+    font('bold', 9.5, DARK);
+    const subjW = PAGE_W - 2 * M - 2 * pad - colW - 10;
+    const sLines = q.subject ? wrap(q.subject, subjW) : [];
+    const leftPanelH = 4.5 + cname.length * lh(11.5) + cLines.length * lh(8.8);
+    const rightPanelH = sLines.length ? 4.5 + sLines.length * lh(9.5) : 0;
+    const panelH = Math.max(leftPanelH, rightPanelH) + 2 * pad - 1;
+    doc.setFillColor(248, 250, 252); doc.setDrawColor(...LINE); doc.setLineWidth(0.25);
+    doc.roundedRect(M, y, PAGE_W - 2 * M, panelH, 2, 2, 'FD');
+    doc.setFillColor(...accent); doc.rect(M, y + 2, 1.2, panelH - 4, 'F');
+    let cy = y + pad + 2.6;
+    font('bold', 7.6, accent); doc.text('QUOTATION FOR', M + pad + 1, cy, { charSpace: 0.4 });
+    cy += 4.6;
+    font('bold', 11.5, DARK); doc.text(cname, M + pad + 1, cy); cy += cname.length * lh(11.5) - 0.6;
+    if (cLines.length) { font('normal', 8.8, [75, 85, 99]); doc.text(cLines, M + pad + 1, cy); }
+    if (sLines.length) {
+      const sx = PAGE_W - M - pad;
+      let sy = y + pad + 2.6;
+      font('bold', 7.6, accent); doc.text('SUBJECT', sx, sy, { align: 'right', charSpace: 0.4 });
+      sy += 4.6;
+      font('bold', 9.5, DARK); doc.text(sLines, sx, sy, { align: 'right' });
     }
-    let sy = y;
-    if (q.subject) {
-      font('bold', 10, DARK);
-      const lines = wrap(q.subject, 70);
-      doc.text(lines, PAGE_W - M, sy, { align: 'right' }); sy += lines.length * lh(10);
-    }
-    y = Math.max(cy, sy) + 4;
+    y += panelH + 6;
 
     /* ---------------- Items table ---------------- */
     const head = ['#', 'Description'];
@@ -163,11 +198,12 @@
       margin: { left: M, right: M, top: M, bottom: PAGE_H - BOTTOM },
       styles: { font: F, fontSize: 9, textColor: BODY, cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 }, lineColor: LINE, valign: 'top', overflow: 'linebreak' },
       headStyles: { fillColor: accent, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.8 },
-      alternateRowStyles: { fillColor: [249, 250, 251] },
+      alternateRowStyles: wm ? {} : { fillColor: [249, 250, 251] },
       bodyStyles: { lineWidth: { bottom: 0.2 } },
       columnStyles,
       showHead: 'everyPage',
       rowPageBreak: 'avoid',
+      willDrawPage: () => watermark(),
       didParseCell: d => { if (d.section === 'head' && headStyles[d.column.index]) d.cell.styles.halign = headStyles[d.column.index]; },
     });
     y = doc.lastAutoTable.finalY + 6;
@@ -238,8 +274,8 @@
     if (s.sign && /^data:image\/(png|jpe?g)/i.test(s.sign)) {
       try { const p = doc.getImageProperties(s.sign); sigImgH = 16; let w = sigImgH * p.width / p.height; if (w > sigW) { w = sigW; sigImgH = w * p.height / p.width; } sigImg = { w }; } catch (e) { sigImg = null; sigImgH = 0; }
     }
-    const blockH = Math.max(sigImgH, 14) + 12;
-    ensure(blockH + 4);
+    const sigBlockH = Math.max(sigImgH, 14) + 12;
+    ensure(sigBlockH + 4);
     y += 4;
     if (sigImg) doc.addImage(s.sign, /png/i.test(s.sign.slice(0, 20)) ? 'PNG' : 'JPEG', sigX + (sigW - sigImg.w) / 2, y, sigImg.w, sigImgH);
     y += Math.max(sigImgH, 14) + 2;
