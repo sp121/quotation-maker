@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Streamline Automation · Quotation Maker</title>
+<title>Streamline Automation · Quotations & Invoices</title>
 <link rel="icon" type="image/png" href="assets/sla-logo.png">
 <link rel="apple-touch-icon" href="assets/sla-logo.png">
 <meta name="theme-color" content="#1e4a95">
@@ -74,6 +74,15 @@
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   textarea { resize: vertical; min-height: 60px; }
   .full { grid-column: 1 / -1; }
+  /* document type switch (Quotation / Invoice) and saved-list filter */
+  .seg2 { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--soft); margin-bottom: 14px; }
+  .seg2 button { flex: 1; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; min-height: 40px; border-radius: 999px; cursor: pointer; padding: 0 12px; }
+  .seg2 button.on { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(30,74,149,.3); }
+  .seg2 button:disabled:not(.on) { opacity: .45; cursor: not-allowed; }
+  .inv-only { display: none; }
+  body.inv .inv-only { display: block; }
+  .doc-hint { margin: -6px 0 12px; font-size: 12px; color: var(--muted); }
+  #b_convert { width: 100%; margin-top: 12px; }
   .hint { font-size: 12px; color: var(--muted); }
 
   /* items editor */
@@ -131,6 +140,8 @@
   table.q-totals td { padding: 4px 6px; }
   table.q-totals td:last-child { text-align: right; white-space: nowrap; }
   table.q-totals tr.grand td { background: var(--qcolor, #1e4a95); color: #fff; font-weight: 800; font-size: 15px; padding: 8px 8px; }
+  table.q-totals tr.paid td { padding-top: 8px; }
+  table.q-totals tr.due td { font-weight: 800; font-size: 14px; color: var(--qcolor, #1e4a95); border-bottom: 2px solid var(--qcolor, #1e4a95); }
   .q-section { margin-top: 18px; }
   .q-section h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; }
   .q-sign { margin-top: 40px; display: flex; justify-content: flex-end; }
@@ -170,13 +181,18 @@
   .colorpick input { width: 44px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
   .colorpick span { font-family: ui-monospace, monospace; font-size: 13px; color: var(--muted); text-transform: uppercase; }
   .list-row { display: flex; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-  .list-row .info { flex: 1 1 200px; }
+  .list-row .info { flex: 1 1 100%; }
   .list-row .info b { display: block; }
   .list-row .info span { color: var(--muted); font-size: 12px; }
   .badge { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--soft); border: 1px solid var(--border); }
   .badge.Accepted { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
   .badge.Sent { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
-  .badge.Rejected { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .badge.Rejected, .badge.Overdue { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .badge.Paid { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .badge.Unpaid { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .badge.Partially { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+  .badge.Cancelled { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; text-decoration: line-through; }
+  .badge.type { background: transparent; color: var(--accent); border-color: var(--accent); font-weight: 600; }
 
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 9px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 99; max-width: calc(100% - 32px); text-align: center; }
   .toast.show { opacity: 1; }
@@ -286,7 +302,7 @@
     <a href="https://streamlineautomation.in/" target="_blank" rel="noopener" title="Streamline Automation"><img src="assets/sla-logo.png" alt="Streamline Automation" width="40" height="40"></a>
     <div class="brand-text">
       <h1>Streamline Automation</h1>
-      <span class="by">Quotation Maker<span class="mode-wrap"> · <span id="mode">Connecting…</span></span></span>
+      <span class="by">Quotations &amp; Invoices<span class="mode-wrap"> · <span id="mode">Connecting…</span></span></span>
     </div>
   </div>
   <span class="bar-break"></span>
@@ -301,13 +317,22 @@
   <!-- ================= EDITOR ================= -->
   <section class="editor">
     <div class="card">
-      <h2>Quotation</h2>
+      <div class="seg2" id="docType" role="tablist" aria-label="Document type">
+        <button data-type="quote" class="on" role="tab">📄 Quotation</button>
+        <button data-type="invoice" role="tab">🧾 Invoice</button>
+      </div>
+      <p class="doc-hint" id="docHint" hidden></p>
+      <h2 id="docTitle">Quotation</h2>
       <div class="grid3">
-        <div><label for="q_no">Quote No.</label><input id="q_no"></div>
-        <div><label for="q_date">Date</label><input type="date" id="q_date"></div>
-        <div><label for="q_valid">Valid Until</label><input type="date" id="q_valid"></div>
+        <div><label for="q_no" id="l_no">Quote No.</label><input id="q_no"></div>
+        <div><label for="q_date" id="l_date">Date</label><input type="date" id="q_date"></div>
+        <div><label for="q_valid" id="l_valid">Valid Until</label><input type="date" id="q_valid"></div>
+        <div class="inv-only"><label for="q_ref">Ref / PO No.</label><input id="q_ref" placeholder="optional"></div>
+        <div class="inv-only full-sm" style="grid-column: span 2"><label for="q_pos">Place of Supply</label><input id="q_pos" list="stateList" placeholder="e.g. 24 - Gujarat"></div>
         <div class="full"><label for="q_subject">Subject / Project (optional)</label><input id="q_subject" placeholder="e.g. Website development"></div>
       </div>
+      <datalist id="stateList"></datalist>
+      <button class="btn primary" id="b_convert" hidden>🧾 Create Invoice from this Quotation</button>
     </div>
 
     <div class="card">
@@ -352,6 +377,7 @@
         <div><label for="q_round">Round Off Total</label>
           <select id="q_round"><option value="1">Yes</option><option value="0">No</option></select>
         </div>
+        <div class="inv-only"><label for="q_paid">Amount Received</label><input type="number" inputmode="decimal" id="q_paid" min="0" step="any" value="0"></div>
       </div>
     </div>
 
@@ -363,9 +389,7 @@
       <textarea id="q_terms" rows="4"></textarea>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
         <label for="q_status" style="margin:0">Status</label>
-        <select id="q_status" style="width:auto">
-          <option>Draft</option><option>Sent</option><option>Accepted</option><option>Rejected</option>
-        </select>
+        <select id="q_status" style="width:auto"></select>
       </div>
     </div>
   </section>
@@ -377,7 +401,7 @@
   </section>
   <footer class="credit">
     <img src="assets/sla-logo.png" alt="" width="22" height="22">
-    <span>© <span id="yr">2026</span> <a href="https://streamlineautomation.in/" target="_blank" rel="noopener">Streamline Automation</a> · Internal quotation tool</span>
+    <span>© <span id="yr">2026</span> <a href="https://streamlineautomation.in/" target="_blank" rel="noopener">Streamline Automation</a> · Internal quotation &amp; invoice tool</span>
   </footer>
 </main>
 
@@ -387,7 +411,7 @@
     <button data-view="edit" class="on" role="tab">Edit</button>
     <button data-view="preview" role="tab">Preview</button>
   </div>
-  <div class="mtotal"><span>Total</span><b id="m_total">₹0.00</b></div>
+  <div class="mtotal"><span id="m_totlbl">Total</span><b id="m_total">₹0.00</b></div>
   <button class="btn" id="m_save" aria-label="Save">💾</button>
   <button class="btn primary" id="m_pdf">⬇ PDF</button>
 </nav>
@@ -395,7 +419,10 @@
 <!-- Saved quotes modal -->
 <div class="modal-bg" id="savedModal">
   <div class="modal">
-    <div class="modal-head"><h3>Saved Quotations</h3><button class="icon-btn" data-close="savedModal" aria-label="Close">✕</button></div>
+    <div class="modal-head"><h3>Saved Documents</h3><button class="icon-btn" data-close="savedModal" aria-label="Close">✕</button></div>
+    <div class="seg2" id="savedFilter" role="tablist" aria-label="Show">
+      <button data-f="all" class="on">All</button><button data-f="quote">Quotations</button><button data-f="invoice">Invoices</button>
+    </div>
     <input id="savedSearch" placeholder="Search by client, number…" style="margin-bottom:10px">
     <div id="savedList"></div>
     <div class="backup-row">
@@ -463,7 +490,15 @@
       <div><label for="s_next">Next Number</label><input type="number" inputmode="numeric" id="s_next" min="1"></div>
       <div><label for="s_validity">Valid for (days)</label><input type="number" inputmode="numeric" id="s_validity" min="0"></div>
       <div><label for="s_tax">Default Tax %</label><input type="number" inputmode="decimal" id="s_tax" min="0" step="any"></div>
-      <div class="full"><label for="s_terms">Default Terms & Conditions</label><textarea id="s_terms" rows="4"></textarea></div>
+      <div class="full"><label for="s_terms">Default Quotation Terms</label><textarea id="s_terms" rows="4"></textarea></div>
+    </div>
+
+    <h4 class="sec">Invoice defaults</h4>
+    <div class="grid2">
+      <div><label for="s_invPrefix">Invoice No. Prefix</label><input id="s_invPrefix"></div>
+      <div><label for="s_invNext">Next Invoice Number</label><input type="number" inputmode="numeric" id="s_invNext" min="1"></div>
+      <div><label for="s_dueDays">Payment due (days)</label><input type="number" inputmode="numeric" id="s_dueDays" min="0"></div>
+      <div class="full"><label for="s_invTerms">Default Invoice Terms</label><textarea id="s_invTerms" rows="3"></textarea></div>
     </div>
     <div class="modal-foot">
       <button class="btn" data-close="settingsModal">Cancel</button>
@@ -530,7 +565,9 @@ const OLD_DEFAULTS = {
 const DEFAULT_SETTINGS = {
   name: F.name || '', phone: F.phone || '', email: F.email || '', address: F.address || '', gstin: F.gstin || '', web: F.web || '', bank: F.bank || '',
   logo: F.logo || '', sign: '', currency: F.currency ?? '₹', color: F.color || '#1e4a95', prefix: F.prefix || 'QT-', next: 1,
-  validity: F.validity ?? 15, tax: F.tax ?? 18, terms: F.terms || OLD_DEFAULTS.terms
+  validity: F.validity ?? 15, tax: F.tax ?? 18, terms: F.terms || OLD_DEFAULTS.terms,
+  invPrefix: F.invPrefix || 'INV-', invNext: 1, dueDays: F.dueDays ?? 15,
+  invTerms: F.invTerms || '1. Payment is due by the due date mentioned above.\n2. Please quote the invoice number with your payment.'
 };
 const FIRM_KEYS = ['name', 'phone', 'email', 'address', 'gstin', 'web', 'bank', 'logo'];
 // Saved settings win, but blank company fields fall back to firm.js, and old generic defaults are upgraded.
@@ -611,14 +648,20 @@ function removeQuote(id) {
    Quotation model & calculations
    ========================================================= */
 function blankItem() { return { desc: '', hsn: '', qty: 1, unit: 'Nos', rate: 0, disc: 0, tax: settings.tax }; }
-function blankQuote() {
+const isInv = x => !!x && x.type === 'invoice';
+const docName = x => isInv(x) ? 'invoice' : 'quotation';
+const autoNo = t => t === 'invoice' ? settings.invPrefix + String(settings.invNext).padStart(3, '0') : settings.prefix + String(settings.next).padStart(3, '0');
+const STATUS = { quote: ['Draft', 'Sent', 'Accepted', 'Rejected'], invoice: ['Unpaid', 'Partially Paid', 'Paid', 'Cancelled'] };
+const STATES = [['01', 'Jammu & Kashmir'], ['02', 'Himachal Pradesh'], ['03', 'Punjab'], ['04', 'Chandigarh'], ['05', 'Uttarakhand'], ['06', 'Haryana'], ['07', 'Delhi'], ['08', 'Rajasthan'], ['09', 'Uttar Pradesh'], ['10', 'Bihar'], ['11', 'Sikkim'], ['12', 'Arunachal Pradesh'], ['13', 'Nagaland'], ['14', 'Manipur'], ['15', 'Mizoram'], ['16', 'Tripura'], ['17', 'Meghalaya'], ['18', 'Assam'], ['19', 'West Bengal'], ['20', 'Jharkhand'], ['21', 'Odisha'], ['22', 'Chhattisgarh'], ['23', 'Madhya Pradesh'], ['24', 'Gujarat'], ['26', 'Dadra & Nagar Haveli and Daman & Diu'], ['27', 'Maharashtra'], ['29', 'Karnataka'], ['30', 'Goa'], ['31', 'Lakshadweep'], ['32', 'Kerala'], ['33', 'Tamil Nadu'], ['34', 'Puducherry'], ['35', 'Andaman & Nicobar Islands'], ['36', 'Telangana'], ['37', 'Andhra Pradesh'], ['38', 'Ladakh'], ['97', 'Other Territory']];
+function blankQuote(type = 'quote') {
+  const inv = type === 'invoice';
   return {
-    id: uid(), no: settings.prefix + String(settings.next).padStart(3, '0'),
-    date: today(), valid: addDays(today(), settings.validity), subject: '',
+    id: uid(), type, no: autoNo(type),
+    date: today(), valid: addDays(today(), inv ? settings.dueDays : settings.validity), subject: '', ref: '', pos: '', paid: 0,
     client: { name: '', company: '', phone: '', email: '', address: '', gstin: '' },
     items: [blankItem()], taxmode: settings.currency === '₹' ? 'intra' : 'simple',
     disc: 0, disctype: 'pct', ship: 0, round: '1',
-    notes: '', terms: settings.terms, status: 'Draft'
+    notes: '', terms: inv ? settings.invTerms : settings.terms, status: STATUS[type][0]
   };
 }
 
@@ -675,17 +718,65 @@ function inWords(amount) {
 /* =========================================================
    Editor <-> model binding
    ========================================================= */
-const FIELDS = { q_no: 'no', q_date: 'date', q_valid: 'valid', q_subject: 'subject', q_taxmode: 'taxmode', q_disc: 'disc', q_disctype: 'disctype', q_ship: 'ship', q_round: 'round', q_notes: 'notes', q_terms: 'terms', q_status: 'status' };
+const FIELDS = { q_no: 'no', q_date: 'date', q_valid: 'valid', q_subject: 'subject', q_taxmode: 'taxmode', q_disc: 'disc', q_disctype: 'disctype', q_ship: 'ship', q_round: 'round', q_notes: 'notes', q_terms: 'terms', q_status: 'status', q_ref: 'ref', q_pos: 'pos', q_paid: 'paid' };
 const CFIELDS = { c_name: 'name', c_company: 'company', c_phone: 'phone', c_email: 'email', c_address: 'address', c_gstin: 'gstin' };
 
+function syncDocUI() {
+  const inv = isInv(q), saved = quotes.some(x => x.id === q.id), t = inv ? 'invoice' : 'quote';
+  document.body.classList.toggle('inv', inv);
+  document.querySelectorAll('#docType button').forEach(b => {
+    const on = b.dataset.type === t;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.disabled = saved && !on;
+  });
+  $('docHint').hidden = !saved;
+  $('docHint').textContent = inv ? 'This invoice is saved. Use ＋ New to start another document.' : 'This quotation is saved. Use ＋ New to start another, or bill it with the button below.';
+  $('docTitle').textContent = inv ? 'Invoice' : 'Quotation';
+  $('l_no').textContent = inv ? 'Invoice No.' : 'Quote No.';
+  $('l_date').textContent = inv ? 'Invoice Date' : 'Date';
+  $('l_valid').textContent = inv ? 'Due Date' : 'Valid Until';
+  if (!STATUS[t].includes(q.status)) q.status = STATUS[t][0];
+  $('q_status').innerHTML = STATUS[t].map(o => `<option>${o}</option>`).join('');
+  $('q_status').value = q.status;
+  $('b_convert').hidden = inv || !saved;
+  $('q_notes').placeholder = inv ? 'e.g. Thank you for your business!' : 'e.g. Thank you for the opportunity!';
+}
 function fillEditor() {
-  for (const [id, k] of Object.entries(FIELDS)) $(id).value = q[k] ?? '';
+  syncDocUI();
+  for (const [id, k] of Object.entries(FIELDS)) $(id).value = q[k] ?? (k === 'paid' ? 0 : '');
   for (const [id, k] of Object.entries(CFIELDS)) $(id).value = q.client[k] ?? '';
   renderItems(); render();
 }
 
 for (const [id, k] of Object.entries(FIELDS)) $(id).addEventListener('input', e => { q[k] = e.target.value; if (k === 'taxmode') renderItems(); changed(); });
 for (const [id, k] of Object.entries(CFIELDS)) $(id).addEventListener('input', e => { q.client[k] = e.target.value; changed(); });
+
+// invoice: payment status follows the amount received
+$('q_paid').addEventListener('input', () => {
+  if (!isInv(q) || q.status === 'Cancelled') return;
+  const paid = num(q.paid), total = calc(q).total;
+  q.status = paid <= 0 ? 'Unpaid' : paid + 0.005 >= total ? 'Paid' : 'Partially Paid';
+  $('q_status').value = q.status;
+});
+// invoice: place of supply from the client's GSTIN state code
+$('c_gstin').addEventListener('input', () => {
+  if (!isInv(q) || String(q.pos || '').trim()) return;
+  const st = STATES.find(([code]) => code === String(q.client.gstin).trim().slice(0, 2));
+  if (st) { q.pos = st[0] + ' - ' + st[1]; $('q_pos').value = q.pos; changed(); }
+});
+$('stateList').innerHTML = STATES.map(([c, n]) => `<option value="${c} - ${esc(n)}">`).join('');
+
+// switch an unsaved document between quotation and invoice
+$('docType').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const from = isInv(q) ? 'invoice' : 'quote', t = b.dataset.type;
+  if (from === t) return;
+  if (q.no === autoNo(from)) q.no = autoNo(t);
+  const defTerms = x => x === 'invoice' ? settings.invTerms : settings.terms;
+  if (!String(q.terms || '').trim() || q.terms === defTerms(from)) q.terms = defTerms(t);
+  q.valid = addDays(q.date || today(), t === 'invoice' ? settings.dueDays : settings.validity);
+  q.type = t; q.status = STATUS[t][0];
+  lsSet(KEY.draft, q); fillEditor();
+});
 
 $('c_name').addEventListener('change', e => {
   const c = clients.find(c => c.name.toLowerCase() === e.target.value.trim().toLowerCase());
@@ -807,6 +898,8 @@ const safeImg = s =>/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.t
 
 function render() {
   const c = calc(q), s = settings, showTax = q.taxmode !== 'none';
+  const inv = isInv(q), paid = inv ? num(q.paid) : 0, bal = c.total - paid;
+  const title = inv ? (q.taxmode === 'intra' || q.taxmode === 'inter' ? 'TAX INVOICE' : 'INVOICE') : 'QUOTATION';
   const hasDisc = q.items.some(it => num(it.disc) > 0);
   const hasHsn = q.items.some(it => String(it.hsn || '').trim());
   document.documentElement.style.setProperty('--qcolor', /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : DEFAULT_SETTINGS.color);
@@ -841,7 +934,8 @@ function render() {
   if (lw > 220) { lw = 220; lhgt = lw / logoView.ratio; }
   lw = Math.round(lw); lhgt = Math.round(lhgt);
   $('paper').classList.toggle('wm', !!(logo && s.watermark !== false));
-  $('m_total').textContent = money(c.total);
+  $('m_total').textContent = money(paid > 0 ? bal : c.total);
+  $('m_totlbl').textContent = paid > 0 ? 'Balance due' : 'Total';
 
   $('paper').innerHTML = `
     <div class="q-strip"></div>
@@ -855,18 +949,20 @@ function render() {
         </div>
       </div>
       <div class="q-title">
-        <div class="big">QUOTATION</div>
+        <div class="big">${title}</div>
         <table class="q-meta" style="margin-left:auto;margin-top:6px">
-          <tr><td>Quote #</td><td><b>${esc(q.no)}</b></td></tr>
-          <tr><td>Date</td><td>${fmtDate(q.date)}</td></tr>
-          ${q.valid ? `<tr><td>Valid Until</td><td>${fmtDate(q.valid)}</td></tr>` : ''}
+          <tr><td>${inv ? 'Invoice #' : 'Quote #'}</td><td><b>${esc(q.no)}</b></td></tr>
+          <tr><td>${inv ? 'Invoice Date' : 'Date'}</td><td>${fmtDate(q.date)}</td></tr>
+          ${q.valid ? `<tr><td>${inv ? 'Due Date' : 'Valid Until'}</td><td>${fmtDate(q.valid)}</td></tr>` : ''}
+          ${inv && q.ref ? `<tr><td>Ref / PO</td><td>${esc(q.ref)}</td></tr>` : ''}
+          ${inv && q.pos ? `<tr><td>Place of Supply</td><td>${esc(q.pos)}</td></tr>` : ''}
         </table>
       </div>
     </div>
 
     <div class="q-parties">
       <div>
-        <div class="lbl">Quotation For</div>
+        <div class="lbl">${inv ? 'Bill To' : 'Quotation For'}</div>
         <div class="name">${esc(cl.name || cl.company) || '<span style="color:#9ca3af">Client name</span>'}</div>
         <div class="pre" style="color:#4b5563">${clientLines}</div>
       </div>
@@ -898,6 +994,7 @@ function render() {
         ${c.ship ? `<tr><td>Shipping / Other</td><td>${money(c.ship)}</td></tr>` : ''}
         ${Math.abs(c.roundOff) >= 0.005 ? `<tr><td>Round Off</td><td>${c.roundOff > 0 ? '+' : '−'} ${money(Math.abs(c.roundOff))}</td></tr>` : ''}
         <tr class="grand"><td>Total</td><td>${money(c.total)}</td></tr>
+        ${paid > 0 ? `<tr class="paid"><td>Amount Received</td><td>− ${money(paid)}</td></tr><tr class="due"><td>Balance Due</td><td>${money(bal)}</td></tr>` : ''}
       </table>
     </div>
 
@@ -908,7 +1005,7 @@ function render() {
       ${sign ? `<img src="${sign}" alt="signature">` : '<div style="height:50px"></div>'}
       <div class="line">For <b>${esc(s.name) || 'Your Business'}</b><br>Authorised Signatory</div>
     </div></div>
-    <div class="q-foot">This is a computer-generated quotation.</div>`;
+    <div class="q-foot">This is a computer-generated ${inv ? 'invoice' : 'quotation'}.</div>`;
   fitPaper();
 }
 
@@ -981,12 +1078,13 @@ async function saveQuote(silent) {
   const idx = quotes.findIndex(x => x.id === q.id);
   if (idx < 0) {
     quotes.unshift(clone(q));
-    if (q.no === settings.prefix + String(settings.next).padStart(3, '0')) { settings.next++; persistSettings(); }
+    if (q.no === autoNo(isInv(q) ? 'invoice' : 'quote')) { if (isInv(q)) settings.invNext++; else settings.next++; persistSettings(); }
   } else quotes[idx] = clone(q);
   persistQuote(q);
   lsSet(KEY.draft, q);
   rememberClientAndProducts();
-  if (!silent) toast('✓ Quotation saved');
+  if (!silent) toast(isInv(q) ? '✓ Invoice saved' : '✓ Quotation saved');
+  syncDocUI();
   return true;
 }
 
@@ -1036,7 +1134,21 @@ async function downloadPDF() {
   }
 }
 
-function newQuote() { q = blankQuote(); lsSet(KEY.draft, q); fillEditor(); setView('edit'); $('c_name').focus(); toast('New quotation started'); }
+function newQuote() { q = blankQuote(isInv(q) ? 'invoice' : 'quote'); lsSet(KEY.draft, q); fillEditor(); setView('edit'); $('c_name').focus(); toast(`New ${docName(q)} started`); }
+
+/* Bill a quotation: copy it into a new invoice and mark the quotation accepted */
+async function makeInvoice(src) {
+  await ready;
+  const fresh = blankQuote('invoice');
+  const inv = { ...clone(src), id: fresh.id, type: 'invoice', no: fresh.no, date: fresh.date, valid: fresh.valid,
+    ref: src.no, pos: src.pos || '', paid: 0, status: 'Unpaid', terms: settings.invTerms };
+  delete inv.updated;
+  const qi = quotes.findIndex(x => x.id === src.id);
+  if (qi >= 0 && ['Draft', 'Sent'].includes(quotes[qi].status)) { quotes[qi].status = 'Accepted'; quotes[qi].updated = new Date().toISOString(); persistQuote(quotes[qi]); }
+  q = inv; lsSet(KEY.draft, q); fillEditor(); setView('edit');
+  toast(`Invoice ${q.no} created from ${src.no}. Check it, then Save.`);
+}
+$('b_convert').onclick = async () => { if (await saveQuote(true)) makeInvoice(q); };
 
 /* ---------- Saved list ---------- */
 const syncModalState = () => document.body.classList.toggle('modal-open', !!document.querySelector('.modal-bg.open'));
@@ -1045,35 +1157,51 @@ const closeModal = id => { $(id).classList.remove('open'); syncModalState(); };
 document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m && m.id !== 'askModal') closeModal(m.id); }));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
 
+let savedFilter = 'all';
 function renderSaved() {
   const term = $('savedSearch').value.toLowerCase();
-  const list = quotes.filter(x => !term || [x.no, x.client.name, x.client.company, x.subject].join(' ').toLowerCase().includes(term));
-  $('savedList').innerHTML = list.length ? list.map(x => `
+  const list = quotes.filter(x => (savedFilter === 'all' || (savedFilter === 'invoice') === isInv(x)) &&
+    (!term || [x.no, x.client.name, x.client.company, x.subject, x.ref].join(' ').toLowerCase().includes(term)));
+  $('savedList').innerHTML = list.length ? list.map(x => {
+    const inv = isInv(x), total = calc(x).total, bal = total - num(x.paid);
+    const overdue = inv && !['Paid', 'Cancelled'].includes(x.status) && x.valid && x.valid < today();
+    return `
     <div class="list-row">
       <div class="info">
         <b>${esc(x.no)} — ${esc(x.client.name || x.client.company)}</b>
-        <span>${fmtDate(x.date)} · ${money(calc(x).total)}${x.subject ? ' · ' + esc(x.subject) : ''}</span>
+        <span>${fmtDate(x.date)} · ${money(total)}${inv && num(x.paid) > 0 && bal > 0.005 ? ' · Due ' + money(bal) : ''}${x.subject ? ' · ' + esc(x.subject) : ''}</span>
       </div>
-      <span class="badge ${esc(x.status)}">${esc(x.status)}</span>
+      <span class="badge type">${inv ? 'Invoice' : 'Quote'}</span>
+      <span class="badge ${esc(String(x.status).split(' ')[0])}">${esc(x.status)}</span>
+      ${overdue ? '<span class="badge Overdue">Overdue</span>' : ''}
       <button class="btn sm" data-open="${esc(x.id)}">Open</button>
-      <button class="btn sm" data-copy="${esc(x.id)}" title="Copy as new quote">Copy</button>
+      <button class="btn sm" data-copy="${esc(x.id)}" title="Copy as a new ${inv ? 'invoice' : 'quotation'}">Copy</button>
+      ${inv ? '' : `<button class="btn sm" data-inv="${esc(x.id)}" title="Create an invoice from this quotation">🧾 Invoice</button>`}
       <button class="btn sm danger" data-del="${esc(x.id)}">Delete</button>
-    </div>`).join('') : `<p class="hint">${quotes.length ? 'No matches.' : 'No saved quotations yet. Click 💾 Save after creating one.'}</p>`;
+    </div>`;
+  }).join('') : `<p class="hint">${quotes.length ? 'Nothing here yet.' : 'Nothing saved yet. Click 💾 Save after making a quotation or invoice.'}</p>`;
 }
+$('savedFilter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  savedFilter = b.dataset.f;
+  document.querySelectorAll('#savedFilter button').forEach(x => x.classList.toggle('on', x === b));
+  renderSaved();
+});
 $('savedSearch').addEventListener('input', renderSaved);
 $('savedList').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const find = id => quotes.find(x => x.id === id);
   if (b.dataset.open) { q = clone(find(b.dataset.open)); lsSet(KEY.draft, q); fillEditor(); closeModal('savedModal'); }
+  if (b.dataset.inv) { closeModal('savedModal'); makeInvoice(clone(find(b.dataset.inv))); }
   if (b.dataset.copy) {
-    const fresh = blankQuote();
-    q = { ...clone(find(b.dataset.copy)), id: fresh.id, no: fresh.no, date: fresh.date, valid: fresh.valid, status: 'Draft' };
+    const src = find(b.dataset.copy), fresh = blankQuote(isInv(src) ? 'invoice' : 'quote');
+    q = { ...clone(src), id: fresh.id, no: fresh.no, date: fresh.date, valid: fresh.valid, status: fresh.status, paid: 0 };
     delete q.updated;
     lsSet(KEY.draft, q); fillEditor(); closeModal('savedModal'); toast('Copied as ' + q.no);
   }
   if (b.dataset.del) {
     const id = b.dataset.del;
-    if (!await ask('Delete this quotation permanently?', 'Delete')) return;
+    if (!await ask(`Delete this ${docName(find(id))} permanently?`, 'Delete')) return;
     quotes = quotes.filter(x => x.id !== id); removeQuote(id); renderSaved();
   }
 });
@@ -1109,7 +1237,7 @@ $('importFile').addEventListener('change', e => {
 });
 
 /* ---------- Settings ---------- */
-const SFIELDS = ['name', 'phone', 'email', 'address', 'gstin', 'web', 'bank', 'currency', 'color', 'prefix', 'next', 'validity', 'tax', 'terms'];
+const SFIELDS = ['name', 'phone', 'email', 'address', 'gstin', 'web', 'bank', 'currency', 'color', 'prefix', 'next', 'validity', 'tax', 'terms', 'invPrefix', 'invNext', 'dueDays', 'invTerms'];
 let pendingImg = {};
 function openSettings() {
   SFIELDS.forEach(k => $('s_' + k).value = settings[k] ?? '');
@@ -1160,14 +1288,15 @@ $('s_color').addEventListener('input', () => { $('s_colorHex').textContent = $('
 async function saveSettings() {
   await ready;
   SFIELDS.forEach(k => settings[k] = $('s_' + k).value);
-  ['next', 'validity', 'tax'].forEach(k => settings[k] = num(settings[k]));
+  ['next', 'validity', 'tax', 'invNext', 'dueDays'].forEach(k => settings[k] = num(settings[k]));
   if (settings.next < 1) settings.next = 1;
+  if (settings.invNext < 1) settings.invNext = 1;
   settings.watermark = $('s_watermark').checked;
   Object.assign(settings, pendingImg);
   settings = withDefaults(settings);
   persistSettings();
   const untouched = !quotes.some(x => x.id === q.id) && !q.client.name && q.items.length === 1 && !q.items[0].desc;
-  if (untouched) { q = blankQuote(); fillEditor(); } else render();
+  if (untouched) { q = blankQuote(isInv(q) ? 'invoice' : 'quote'); fillEditor(); } else render();
   closeModal('settingsModal'); toast('✓ Company details saved');
 }
 

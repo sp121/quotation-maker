@@ -27,6 +27,15 @@ window.FIRM = {
     '6. Taxes as applicable.'
   ].join('\n'),
 
+  // Invoices
+  invPrefix: 'SLA-INV-',  // invoice numbers: SLA-INV-001, SLA-INV-002, ...
+  dueDays: 15,            // days until payment is due
+  invTerms: [
+    '1. Payment is due by the due date mentioned above.',
+    '2. Please quote the invoice number with your payment.',
+    '3. Payment by bank transfer (NEFT / RTGS / IMPS) or UPI to the account shown.'
+  ].join('\n'),
+
   // Services offered as suggestions when typing an item description.
   services: [
     { desc: "ERP implementation (Frappe / ERPNext)", unit: 'Project' },

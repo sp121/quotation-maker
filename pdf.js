@@ -52,6 +52,9 @@
     const hasDisc = q.items.some(it => parseFloat(it.disc) > 0);
     const hasHsn = q.items.some(it => String(it.hsn || '').trim());
     const n = v => { const x = parseFloat(v); return isFinite(x) ? x : 0; };
+    const inv = q.type === 'invoice';
+    const paid = inv ? n(q.paid) : 0, balance = c.total - paid;
+    const TITLE = inv ? (q.taxmode === 'intra' || q.taxmode === 'inter' ? 'TAX INVOICE' : 'INVOICE') : 'QUOTATION';
 
     let y = M;
     const imgType = src => /^data:image\/png/i.test(src) ? 'PNG' : 'JPEG';
@@ -84,15 +87,24 @@
     // right block: title + meta (fixed width so the left block knows its room)
     const RIGHT_W = 62, rx = PAGE_W - M;
     let ry = y;
-    font('bold', 20, accent);
-    doc.text('QUOTATION', rx, ry + 6.5, { align: 'right', charSpace: 1 });
+    font('bold', TITLE.length > 9 ? 18 : 20, accent);
+    doc.text(TITLE, rx, ry + 6.5, { align: 'right', charSpace: TITLE.length > 9 ? 0.6 : 1 });
     ry += 12;
-    const meta = [['Quote No.', q.no], ['Date', fmtDate(q.date)]];
-    if (q.valid) meta.push(['Valid Until', fmtDate(q.valid)]);
+    const meta = [[inv ? 'Invoice No.' : 'Quote No.', q.no], [inv ? 'Invoice Date' : 'Date', fmtDate(q.date)]];
+    if (q.valid) meta.push([inv ? 'Due Date' : 'Valid Until', fmtDate(q.valid)]);
+    if (inv && String(q.ref || '').trim()) meta.push(['Ref / PO No.', q.ref]);
+    if (inv && String(q.pos || '').trim()) meta.push(['Place of Supply', q.pos]);
+    // values right-aligned; labels in one column to their left (values wrap if very long)
+    font('bold', 8.8, DARK);
+    const VAL_MAX = 36;
+    const valW = Math.min(VAL_MAX, Math.max(...meta.map(([, v]) => doc.getTextWidth(T(v)))));
+    const labelX = rx - Math.max(26, valW + 4);
     meta.forEach(([k, v]) => {
-      font('normal', 8.8, GRAY); doc.text(T(k), rx - 30, ry, { align: 'right' });
-      font('bold', 8.8, DARK); doc.text(T(v), rx, ry, { align: 'right' });
-      ry += lh(8.8) + 0.8;
+      font('bold', 8.8, DARK);
+      const vl = doc.splitTextToSize(T(v), VAL_MAX);
+      doc.text(vl, rx, ry, { align: 'right' });
+      font('normal', 8.8, GRAY); doc.text(T(k), labelX, ry, { align: 'right' });
+      ry += vl.length * lh(8.8) + 0.8;
     });
 
     // left block: logo | divider | name + details, vertically centred together
@@ -150,7 +162,7 @@
     doc.roundedRect(M, y, PAGE_W - 2 * M, panelH, 2, 2, 'FD');
     doc.setFillColor(...accent); doc.rect(M, y + 2, 1.2, panelH - 4, 'F');
     let cy = y + pad + 2.6;
-    font('bold', 7.6, accent); doc.text('QUOTATION FOR', M + pad + 1, cy, { charSpace: 0.4 });
+    font('bold', 7.6, accent); doc.text(inv ? 'BILL TO' : 'QUOTATION FOR', M + pad + 1, cy, { charSpace: 0.4 });
     cy += 4.6;
     font('bold', 11.5, DARK); doc.text(cname, M + pad + 1, cy); cy += cname.length * lh(11.5) - 0.6;
     if (cLines.length) { font('normal', 8.8, [75, 85, 99]); doc.text(cLines, M + pad + 1, cy); }
@@ -225,7 +237,7 @@
     const words = wrap(inWords(c.total), wordsW);
     const bankLines = s.bank ? (font('normal', 8.8), wrap(s.bank, wordsW)) : [];
     const leftH = 5 + words.length * lh(9.5) + (bankLines.length ? 7 + bankLines.length * lh(8.8) : 0);
-    const rightH = totals.length * rowH + 10;
+    const rightH = totals.length * rowH + 10 + (paid > 0 ? 2 * rowH + 4 : 0);
     ensure(Math.max(leftH, rightH));
 
     // left: words + bank
@@ -251,6 +263,16 @@
     doc.text('Total', totX + 2.5, ty + 1.4);
     doc.text(T(money(c.total)), PAGE_W - M - 2.5, ty + 1.4, { align: 'right' });
     ty += 8;
+    if (paid > 0) {
+      ty += 1.5;
+      font('normal', 9.2, [55, 65, 81]); doc.text('Amount Received', totX + 2, ty);
+      doc.text(T('− ' + money(paid)), PAGE_W - M - 2, ty, { align: 'right' });
+      ty += rowH + 0.5;
+      font('bold', 10.5, accent); doc.text('Balance Due', totX + 2, ty);
+      doc.text(T(money(balance)), PAGE_W - M - 2, ty, { align: 'right' });
+      doc.setDrawColor(...accent); doc.setLineWidth(0.5); doc.line(totX, ty + 2, PAGE_W - M, ty + 2);
+      ty += 5;
+    }
 
     y = Math.max(wy, ty) + 4;
 
@@ -292,7 +314,7 @@
       doc.setPage(p);
       doc.setDrawColor(...LINE); doc.setLineWidth(0.2); doc.line(M, PAGE_H - 11, PAGE_W - M, PAGE_H - 11);
       font('normal', 7.5, [156, 163, 175]);
-      doc.text('This is a computer-generated quotation.', M, PAGE_H - 7);
+      doc.text(`This is a computer-generated ${inv ? 'invoice' : 'quotation'}.`, M, PAGE_H - 7);
       doc.text(T(`${q.no}  ·  Page ${p} of ${pages}`), PAGE_W - M, PAGE_H - 7, { align: 'right' });
     }
     return doc;
