@@ -47,6 +47,10 @@
     const wrap = (text, width) => doc.splitTextToSize(T(text), width);
 
     const accent = hexToRgb(s.color);
+    // brand palette (from the logo): navy for title & total, royal for table & accents, azure for labels
+    const bc = s.brandColors || {};
+    const NAVY = bc.navy ? hexToRgb(bc.navy) : accent, ROYAL = bc.royal ? hexToRgb(bc.royal) : accent;
+    const AZURE = bc.azure ? hexToRgb(bc.azure) : accent, SKY = bc.sky ? hexToRgb(bc.sky) : accent;
     const c = calc(q);
     const showTax = q.taxmode !== 'none';
     const hasDisc = q.items.some(it => parseFloat(it.disc) > 0);
@@ -64,7 +68,8 @@
     const marked = new Set();
     let wm = null;
     if (s.watermark !== false && okImg(s.logo)) {
-      try { const p = doc.getImageProperties(s.logo); wm = { r: p.width / p.height }; } catch (e) { wm = null; }
+      const faded = okImg(s.wmImg) ? s.wmImg : null;     // pre-faded on white: no transparency needed in the viewer
+      try { const p = doc.getImageProperties(faded || s.logo); wm = { r: p.width / p.height, img: faded }; } catch (e) { wm = null; }
     }
     const watermark = () => {
       const pg = doc.internal.getCurrentPageInfo().pageNumber;
@@ -72,22 +77,32 @@
       marked.add(pg);
       let w = 120, h = w / wm.r;
       if (h > 120) { h = 120; w = h * wm.r; }
+      const x = (PAGE_W - w) / 2, wy = (PAGE_H - h) / 2 + 8;
+      if (wm.img) { doc.addImage(wm.img, imgType(wm.img), x, wy, w, h, 'wm', 'SLOW'); return; }
       try {
-        doc.setGState(new doc.GState({ opacity: 0.06 }));
-        doc.addImage(s.logo, imgType(s.logo), (PAGE_W - w) / 2, (PAGE_H - h) / 2 + 8, w, h, 'logo', 'SLOW');
+        doc.setGState(new doc.GState({ opacity: 0.09 }));
+        doc.addImage(s.logo, imgType(s.logo), x, wy, w, h, 'logo', 'SLOW');
       } finally { doc.setGState(new doc.GState({ opacity: 1 })); }
     };
     watermark();
     const ensure = h => { if (y + h > BOTTOM) { doc.addPage(); y = M; watermark(); } };
 
     /* ---------------- Header ---------------- */
-    doc.setFillColor(...accent); doc.rect(0, 0, PAGE_W, 3, 'F');   // colour strip
+    // colour strip: the logo's blues, navy → royal → azure → sky
+    const stops = [[0, NAVY], [0.4, ROYAL], [0.7, AZURE], [1, SKY]], STEPS = 84;
+    for (let i = 0; i < STEPS; i++) {
+      const t = i / (STEPS - 1);
+      let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+      const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], f = (t - t0) / (t1 - t0 || 1);
+      doc.setFillColor(...c0.map((v, j) => Math.round(v + (c1[j] - v) * f)));
+      doc.rect(i * PAGE_W / STEPS, 0, PAGE_W / STEPS + 0.3, 3.6, 'F');
+    }
     y = 13;
 
     // right block: title + meta (fixed width so the left block knows its room)
     const RIGHT_W = 62, rx = PAGE_W - M;
     let ry = y;
-    font('bold', TITLE.length > 9 ? 18 : 20, accent);
+    font('bold', TITLE.length > 9 ? 18 : 20, NAVY);
     doc.text(TITLE, rx, ry + 6.5, { align: 'right', charSpace: TITLE.length > 9 ? 0.6 : 1 });
     ry += 12;
     const meta = [[inv ? 'Invoice No.' : 'Quote No.', q.no], [inv ? 'Invoice Date' : 'Date', fmtDate(q.date)]];
@@ -160,16 +175,16 @@
     const panelH = Math.max(leftPanelH, rightPanelH) + 2 * pad - 1;
     doc.setFillColor(248, 250, 252); doc.setDrawColor(...LINE); doc.setLineWidth(0.25);
     doc.roundedRect(M, y, PAGE_W - 2 * M, panelH, 2, 2, 'FD');
-    doc.setFillColor(...accent); doc.rect(M, y + 2, 1.2, panelH - 4, 'F');
+    doc.setFillColor(...ROYAL); doc.rect(M, y + 2, 1.2, panelH - 4, 'F');
     let cy = y + pad + 2.6;
-    font('bold', 7.6, accent); doc.text(inv ? 'BILL TO' : 'QUOTATION FOR', M + pad + 1, cy, { charSpace: 0.4 });
+    font('bold', 7.6, AZURE); doc.text(inv ? 'BILL TO' : 'QUOTATION FOR', M + pad + 1, cy, { charSpace: 0.4 });
     cy += 4.6;
     font('bold', 11.5, DARK); doc.text(cname, M + pad + 1, cy); cy += cname.length * lh(11.5) - 0.6;
     if (cLines.length) { font('normal', 8.8, [75, 85, 99]); doc.text(cLines, M + pad + 1, cy); }
     if (sLines.length) {
       const sx = PAGE_W - M - pad;
       let sy = y + pad + 2.6;
-      font('bold', 7.6, accent); doc.text('SUBJECT', sx, sy, { align: 'right', charSpace: 0.4 });
+      font('bold', 7.6, AZURE); doc.text('SUBJECT', sx, sy, { align: 'right', charSpace: 0.4 });
       sy += 4.6;
       font('bold', 9.5, DARK); doc.text(sLines, sx, sy, { align: 'right' });
     }
@@ -209,7 +224,7 @@
       theme: 'plain',
       margin: { left: M, right: M, top: M, bottom: PAGE_H - BOTTOM },
       styles: { font: F, fontSize: 9, textColor: BODY, cellPadding: { top: 2.2, bottom: 2.2, left: 2, right: 2 }, lineColor: LINE, valign: 'top', overflow: 'linebreak' },
-      headStyles: { fillColor: accent, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.8 },
+      headStyles: { fillColor: ROYAL, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.8 },
       alternateRowStyles: wm ? {} : { fillColor: [249, 250, 251] },
       bodyStyles: { lineWidth: { bottom: 0.2 } },
       columnStyles,
@@ -242,11 +257,11 @@
 
     // left: words + bank
     let wy = y + 3;
-    font('bold', 7.8, GRAY); doc.text('AMOUNT IN WORDS', M, wy, { charSpace: 0.3 }); wy += 4.6;
+    font('bold', 7.8, ROYAL); doc.text('AMOUNT IN WORDS', M, wy, { charSpace: 0.3 }); wy += 4.6;
     font('bold', 9.5, DARK); doc.text(words, M, wy); wy += words.length * lh(9.5);
     if (bankLines.length) {
       wy += 4;
-      font('bold', 7.8, GRAY); doc.text('BANK DETAILS', M, wy, { charSpace: 0.3 }); wy += 4.4;
+      font('bold', 7.8, ROYAL); doc.text('BANK DETAILS', M, wy, { charSpace: 0.3 }); wy += 4.4;
       font('normal', 8.8, BODY); doc.text(bankLines, M, wy); wy += bankLines.length * lh(8.8);
     }
 
@@ -258,7 +273,7 @@
       ty += rowH;
     });
     ty += 0.5;
-    doc.setFillColor(...accent); doc.rect(totX, ty - 4.6, totW, 9, 'F');
+    doc.setFillColor(...NAVY); doc.rect(totX, ty - 4.6, totW, 9, 'F');
     font('bold', 11.5, [255, 255, 255]);
     doc.text('Total', totX + 2.5, ty + 1.4);
     doc.text(T(money(c.total)), PAGE_W - M - 2.5, ty + 1.4, { align: 'right' });
@@ -268,9 +283,9 @@
       font('normal', 9.2, [55, 65, 81]); doc.text('Amount Received', totX + 2, ty);
       doc.text(T('− ' + money(paid)), PAGE_W - M - 2, ty, { align: 'right' });
       ty += rowH + 0.5;
-      font('bold', 10.5, accent); doc.text('Balance Due', totX + 2, ty);
+      font('bold', 10.5, NAVY); doc.text('Balance Due', totX + 2, ty);
       doc.text(T(money(balance)), PAGE_W - M - 2, ty, { align: 'right' });
-      doc.setDrawColor(...accent); doc.setLineWidth(0.5); doc.line(totX, ty + 2, PAGE_W - M, ty + 2);
+      doc.setDrawColor(...ROYAL); doc.setLineWidth(0.5); doc.line(totX, ty + 2, PAGE_W - M, ty + 2);
       ty += 5;
     }
 
@@ -282,7 +297,7 @@
       font('normal', 8.8, BODY);
       const lines = wrap(text, PAGE_W - 2 * M);
       ensure(10 + Math.min(lines.length, 3) * lh(8.8));   // keep heading with first lines
-      font('bold', 7.8, GRAY); doc.text(title, M, y, { charSpace: 0.3 }); y += 4.6;
+      font('bold', 7.8, ROYAL); doc.text(title, M, y, { charSpace: 0.3 }); y += 4.6;
       font('normal', 8.8, BODY);
       lines.forEach(line => { ensure(lh(8.8)); doc.text(line, M, y); y += lh(8.8); });
       y += 4;
