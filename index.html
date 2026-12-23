@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quotation Maker · Streamline Automation</title>
+<title>Streamline Automation · Quotation Maker</title>
 <link rel="icon" type="image/png" href="assets/sla-logo.png">
 <link rel="apple-touch-icon" href="assets/sla-logo.png">
 <meta name="theme-color" content="#1e4a95">
 <link rel="preload" href="fonts/Inter-var.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="claude:search" content="A quotation and estimate maker for small businesses. Fill in your business details once, add a client and line items with quantity, rate, discount and GST or other tax, and see a clean A4 quotation update live beside the form. Save quotes, reuse clients and products, and download a PDF. Also called a quote generator, estimate builder or proforma maker.">
+<meta name="claude:search" content="Streamline Automation's internal quotation maker. Prepare quotations for ERP, software, app development and database services with GST, see a branded A4 quotation live, save quotes, reuse clients and services, and download a PDF.">
 <style>
   :root {
     color-scheme: light dark;
@@ -84,8 +84,9 @@
   .item-top .icon-btn.del:hover { color: var(--danger); }
   .item-top .icon-btn:not(.del):hover { color: var(--accent); }
   .item-desc { margin-bottom: 6px; }
-  .item-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-  @media (max-width: 480px) { .item-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .item-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.25fr) minmax(0, 1.6fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1fr); gap: 6px; }
+  .item-grid input { padding-left: 7px; padding-right: 5px; }
+  @media (max-width: 480px) { .item-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.5fr); } }
   .item-total { text-align: right; font-size: 12px; color: var(--muted); margin-top: 4px; }
   .item-total b { color: var(--text); }
 
@@ -284,14 +285,14 @@
   <div class="brand">
     <a href="https://streamlineautomation.in/" target="_blank" rel="noopener" title="Streamline Automation"><img src="assets/sla-logo.png" alt="Streamline Automation" width="40" height="40"></a>
     <div class="brand-text">
-      <h1>Quotation Maker</h1>
-      <span class="by">by <a href="https://streamlineautomation.in/" target="_blank" rel="noopener">Streamline Automation</a><span class="mode-wrap"> · <span id="mode">Connecting…</span></span></span>
+      <h1>Streamline Automation</h1>
+      <span class="by">Quotation Maker<span class="mode-wrap"> · <span id="mode">Connecting…</span></span></span>
     </div>
   </div>
   <span class="bar-break"></span>
   <button class="btn" id="b_new">＋ New</button>
   <button class="btn" id="b_saved">📂 Saved</button>
-  <button class="btn" id="b_settings">⚙️ <span class="hide-xs">My </span>Business</button>
+  <button class="btn" id="b_settings">⚙️ Company</button>
   <button class="btn" id="b_save">💾 Save</button>
   <button class="btn primary" id="b_pdf">⬇ Download PDF</button>
 </header>
@@ -326,7 +327,7 @@
       <h2>Items</h2>
       <div id="items"></div>
       <datalist id="productList"></datalist>
-      <datalist id="unitList"><option>Nos</option><option>Pcs</option><option>Hrs</option><option>Days</option><option>Months</option><option>Kg</option><option>Mtr</option><option>Sq.ft</option><option>Box</option><option>Set</option><option>Lot</option></datalist>
+      <datalist id="unitList"><option>Nos</option><option>Pcs</option><option>Hrs</option><option>Days</option><option>Months</option><option>Kg</option><option>Mtr</option><option>Sq.ft</option><option>Box</option><option>Set</option><option>Lot</option><option>Project</option><option>Month</option><option>Hour</option><option>Day</option><option>Year</option><option>User</option><option>Licence</option></datalist>
       <button class="btn" style="width:100%" id="b_additem">＋ Add Item</button>
     </div>
 
@@ -376,7 +377,7 @@
   </section>
   <footer class="credit">
     <img src="assets/sla-logo.png" alt="" width="22" height="22">
-    <span>Quotation Maker is a product of <a href="https://streamlineautomation.in/" target="_blank" rel="noopener">Streamline Automation</a> · Smart ERP &amp; digital solutions</span>
+    <span>© <span id="yr">2026</span> <a href="https://streamlineautomation.in/" target="_blank" rel="noopener">Streamline Automation</a> · Internal quotation tool</span>
   </footer>
 </main>
 
@@ -408,12 +409,12 @@
 <!-- Settings modal -->
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
-    <div class="modal-head"><h3>My Business Details</h3><button class="icon-btn" data-close="settingsModal" aria-label="Close">✕</button></div>
-    <p class="hint" style="margin-top:0">Fill this once — it's used on every quotation.</p>
+    <div class="modal-head"><h3>Company Details</h3><button class="icon-btn" data-close="settingsModal" aria-label="Close">✕</button></div>
+    <p class="hint" style="margin-top:0">Printed on every Streamline Automation quotation. Changes are saved on this device.</p>
 
-    <h4 class="sec">Business</h4>
+    <h4 class="sec">Company</h4>
     <div class="grid2">
-      <div class="full"><label for="s_name">Business Name *</label><input id="s_name" autocomplete="organization"></div>
+      <div class="full"><label for="s_name">Company Name *</label><input id="s_name" autocomplete="organization"></div>
       <div><label for="s_phone">Phone</label><input id="s_phone" type="tel"></div>
       <div><label for="s_email">Email</label><input id="s_email" type="email"></div>
       <div class="full"><label for="s_address">Address</label><textarea id="s_address" rows="2"></textarea></div>
@@ -428,7 +429,7 @@
         <div class="thumb" id="logoThumb">No logo</div>
         <div class="imgpick-btns">
           <label class="btn sm" for="s_logo">Upload logo</label>
-          <button class="btn sm danger" id="b_rmlogo">Remove</button>
+          <button class="btn sm" id="b_rmlogo">Use default</button>
         </div>
         <input type="file" id="s_logo" accept="image/*" class="vh">
       </div>
@@ -443,7 +444,7 @@
       <label class="switch full" for="s_watermark">
         <input type="checkbox" id="s_watermark" role="switch">
         <span class="track"></span>
-        <span>Show my logo as a faint watermark</span>
+        <span>Show the logo as a faint watermark</span>
       </label>
     </div>
 
@@ -484,6 +485,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
+<script src="firm.js"></script>
 <script src="pdf.js"></script>
 <script>
 {
@@ -520,13 +522,29 @@ function ask(text, yes = 'Yes') {
 /* =========================================================
    State
    ========================================================= */
-const DEFAULT_SETTINGS = {
-  name: '', phone: '', email: '', address: '', gstin: '', web: '', bank: '',
-  logo: '', sign: '', currency: '₹', color: '#1e4a95', prefix: 'QT-', next: 1, validity: 15, tax: 18,
+const F = window.FIRM || {};
+const OLD_DEFAULTS = {
+  color: '#2563eb', prefix: 'QT-',
   terms: '1. Prices are valid until the date mentioned above.\n2. 50% advance payment required to confirm the order.\n3. Delivery timelines start after advance is received.\n4. Taxes as applicable.'
 };
-const OLD_DEFAULT_COLOR = '#2563eb';
-function withDefaults(o) { const s = { ...DEFAULT_SETTINGS, ...(o || {}) }; if (String(s.color).toLowerCase() === OLD_DEFAULT_COLOR) s.color = DEFAULT_SETTINGS.color; return s; }
+const DEFAULT_SETTINGS = {
+  name: F.name || '', phone: F.phone || '', email: F.email || '', address: F.address || '', gstin: F.gstin || '', web: F.web || '', bank: F.bank || '',
+  logo: F.logo || '', sign: '', currency: F.currency ?? '₹', color: F.color || '#1e4a95', prefix: F.prefix || 'QT-', next: 1,
+  validity: F.validity ?? 15, tax: F.tax ?? 18, terms: F.terms || OLD_DEFAULTS.terms
+};
+const FIRM_KEYS = ['name', 'phone', 'email', 'address', 'gstin', 'web', 'bank', 'logo'];
+// Saved settings win, but blank company fields fall back to firm.js, and old generic defaults are upgraded.
+function withDefaults(o) {
+  const s = { ...DEFAULT_SETTINGS, ...(o || {}) };
+  FIRM_KEYS.forEach(k => { if (!String(s[k] ?? '').trim()) s[k] = DEFAULT_SETTINGS[k]; });
+  ['color', 'prefix', 'terms'].forEach(k => { if (String(s[k]).toLowerCase() === OLD_DEFAULTS[k].toLowerCase()) s[k] = DEFAULT_SETTINGS[k]; });
+  return s;
+}
+const SERVICES = Array.isArray(F.services) ? F.services.filter(x => x && x.desc) : [];
+function catalog() {   // saved products first, then firm services not already saved
+  const seen = new Set(products.map(p => String(p.desc).toLowerCase()));
+  return [...products, ...SERVICES.filter(x => !seen.has(x.desc.toLowerCase()))];
+}
 let settings = { ...DEFAULT_SETTINGS };
 let quotes = [], clients = [], products = [];
 let q; // current quotation
@@ -685,7 +703,7 @@ function renderItems() {
         <button class="icon-btn" title="Duplicate" aria-label="Duplicate item ${i + 1}" data-act="dup" data-i="${i}">⧉</button>
         <button class="icon-btn del" title="Remove" aria-label="Remove item ${i + 1}" data-act="del" data-i="${i}">✕</button>
       </div>
-      <input class="item-desc" data-i="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="Item / service description" list="productList" aria-label="Item ${i + 1} description">
+      <input class="item-desc" data-i="${i}" data-k="desc" value="${esc(it.desc)}" placeholder="Service / item: start typing for suggestions" list="productList" aria-label="Item ${i + 1} description">
       <div class="item-grid">
         <div><label>Qty</label><input type="number" inputmode="decimal" step="any" min="0" data-i="${i}" data-k="qty" value="${esc(it.qty)}"></div>
         <div><label>Unit</label><input data-i="${i}" data-k="unit" value="${esc(it.unit)}" list="unitList"></div>
@@ -706,10 +724,13 @@ $('items').addEventListener('input', e => {
 });
 $('items').addEventListener('change', e => {
   if (e.target.dataset.k !== 'desc') return;
-  const p = products.find(p => p.desc.toLowerCase() === e.target.value.trim().toLowerCase());
+  const p = catalog().find(p => String(p.desc).toLowerCase() === e.target.value.trim().toLowerCase());
   if (!p) return;
   const it = q.items[e.target.dataset.i];
-  Object.assign(it, { rate: p.rate, unit: p.unit, hsn: p.hsn, tax: p.tax ?? it.tax });
+  if (p.rate != null) it.rate = p.rate;
+  if (p.unit) it.unit = p.unit;
+  if (p.hsn != null) it.hsn = p.hsn;
+  if (p.tax != null) it.tax = p.tax;
   renderItems(); changed();
 });
 $('items').addEventListener('click', e => {
@@ -830,7 +851,7 @@ function render() {
         ${logo ? `<img src="${logo}" alt="logo" style="--lw:${lw}px;--lh:${lhgt}px"><span class="q-div"></span>` : ''}
         <div>
           <div class="q-company">${esc(s.name) || '<span style="color:#9ca3af">Your Business Name</span>'}</div>
-          <div class="pre q-cinfo">${companyLines || '<span style="color:#9ca3af">Click “My Business” to add your details</span>'}</div>
+          <div class="pre q-cinfo">${companyLines || '<span style="color:#9ca3af">Click “Company” to add the company details</span>'}</div>
         </div>
       </div>
       <div class="q-title">
@@ -989,7 +1010,6 @@ function loadFonts() { // Noto Sans has the ₹ sign; without it the PDF falls b
 
 async function downloadPDF() {
   const btns = [$('b_pdf'), $('m_pdf')];
-  if (!settings.name) toast('Tip: add your business details in “My Business”');
   if (btns[0].disabled) return;
   btns.forEach(b => { b.disabled = true; b.dataset.label = b.textContent; b.textContent = b.id === 'm_pdf' ? '…' : 'Preparing PDF…'; });
   try {
@@ -1075,7 +1095,7 @@ $('importFile').addEventListener('change', e => {
     input.value = '';
     let d;
     try { d = JSON.parse(r.result); if (!d || typeof d !== 'object') throw 0; } catch { toast('Invalid backup file'); return; }
-    if (!await ask('Restore this backup? It replaces your current business details, clients and products, and adds its quotations.', 'Restore')) return;
+    if (!await ask('Restore this backup? It replaces the company details, clients and products, and adds its quotations.', 'Restore')) return;
     settings = withDefaults(d.settings);
     clients = Array.isArray(d.clients) ? d.clients : [];
     products = Array.isArray(d.products) ? d.products : [];
@@ -1125,13 +1145,13 @@ function readImage(input, key) {
   });
 }
 readImage($('s_logo'), 'logo'); readImage($('s_sign'), 'sign');
-$('b_rmlogo').onclick = () => { pendingImg.logo = ''; $('s_logo').value = ''; updateThumbs(); };
+$('b_rmlogo').onclick = () => { pendingImg.logo = DEFAULT_SETTINGS.logo; $('s_logo').value = ''; updateThumbs(); };
 $('b_rmsign').onclick = () => { pendingImg.sign = ''; $('s_sign').value = ''; updateThumbs(); };
 function updateThumbs() {
   for (const [key, el, empty] of [['logo', 'logoThumb', 'No logo'], ['sign', 'signThumb', 'No signature']]) {
     const src = safeImg(key in pendingImg ? pendingImg[key] : settings[key]);
     $(el).innerHTML = src ? `<img src="${src}" alt="">` : empty;
-    $(key === 'logo' ? 'b_rmlogo' : 'b_rmsign').disabled = !src;
+    $(key === 'logo' ? 'b_rmlogo' : 'b_rmsign').disabled = key === 'logo' ? src === safeImg(DEFAULT_SETTINGS.logo) : !src;
   }
   $('s_colorHex').textContent = $('s_color').value;
 }
@@ -1144,16 +1164,17 @@ async function saveSettings() {
   if (settings.next < 1) settings.next = 1;
   settings.watermark = $('s_watermark').checked;
   Object.assign(settings, pendingImg);
+  settings = withDefaults(settings);
   persistSettings();
   const untouched = !quotes.some(x => x.id === q.id) && !q.client.name && q.items.length === 1 && !q.items[0].desc;
   if (untouched) { q = blankQuote(); fillEditor(); } else render();
-  closeModal('settingsModal'); toast('✓ Business details saved');
+  closeModal('settingsModal'); toast('✓ Company details saved');
 }
 
 /* ---------- misc ---------- */
 function refreshLists() {
   $('clientList').innerHTML = clients.map(c => `<option value="${esc(c.name)}">${esc(c.company)}</option>`).join('');
-  $('productList').innerHTML = products.map(p => `<option value="${esc(p.desc)}">${esc(money(num(p.rate)))}</option>`).join('');
+  $('productList').innerHTML = catalog().map(p => `<option value="${esc(p.desc)}">${esc(p.rate != null ? money(num(p.rate)) : p.unit ? 'per ' + p.unit : '')}</option>`).join('');
 }
 
 $('b_new').onclick = newQuote;
@@ -1181,10 +1202,10 @@ const draft = lsGet(KEY.draft, null);
 q = draft && draft.id && Array.isArray(draft.items) ? draft : blankQuote();
 fillEditor();
 
+$('yr').textContent = new Date().getFullYear();
 const ready = connect().then(() => {
   refreshLists();
   if (!draft) { q = blankQuote(); fillEditor(); } else render();
-  if (!settings.name) openSettings(); // first-time setup
 });
 
 if (hot && hot.ready) hot.ready(d => { if (d && d.id && Array.isArray(d.items)) { q = d; fillEditor(); } });
