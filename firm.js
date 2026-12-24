@@ -6,7 +6,7 @@
 window.FIRM = {
   name: 'Streamline Automation',
   tagline: 'Smart ERP & Digital Solutions',
-  email: 'info@streamlineautomation.in',
+  email: 'info.streamline.automation@gmail.com',
   web: 'streamlineautomation.in',
   phone: '',      // e.g. '+91 98765 43210'
   address: '',    // e.g. 'Office no., Building,\nArea, City - PIN, Gujarat'

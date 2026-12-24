@@ -24,7 +24,7 @@ Live at <https://sp121.github.io/quotation-maker/>
 Everything printed in the quotation header (name, logo, email, website, phone, address, GSTIN,
 bank details), quotation and invoice number prefixes (`SLA-QT-`, `SLA-INV-`), default terms and the service list live in
 **[firm.js](firm.js)**. Edit that file and push to update the tool for everyone.
-The **⚙️ Company** button can override these on one device.
+These are the same on every device; **⚙️ Company** only holds the signature and numbering/terms defaults.
 
 ## Features
 

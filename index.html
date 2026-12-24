@@ -160,6 +160,8 @@
   .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .ask-btns { display: flex; justify-content: flex-end; gap: 8px; }
   .backup-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  input[readonly], textarea[readonly] { background: var(--soft); color: var(--muted); cursor: default; }
+  input[readonly]:focus, textarea[readonly]:focus { box-shadow: none; border-color: var(--border); }
   .sec { margin: 18px 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
   .vh { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .imgpick { display: flex; gap: 10px; align-items: center; border: 1px solid var(--border); border-radius: 10px; padding: 8px; background: var(--soft); }
@@ -437,17 +439,17 @@
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
     <div class="modal-head"><h3>Company Details</h3><button class="icon-btn" data-close="settingsModal" aria-label="Close">✕</button></div>
-    <p class="hint" style="margin-top:0">Printed on every Streamline Automation quotation. Changes are saved on this device.</p>
+    <p class="hint" style="margin-top:0">Company details are fixed for everyone (set in <b>firm.js</b>). Signature and number/terms defaults below are saved on this device.</p>
 
     <h4 class="sec">Company</h4>
     <div class="grid2">
-      <div class="full"><label for="s_name">Company Name *</label><input id="s_name" autocomplete="organization"></div>
-      <div><label for="s_phone">Phone</label><input id="s_phone" type="tel"></div>
-      <div><label for="s_email">Email</label><input id="s_email" type="email"></div>
-      <div class="full"><label for="s_address">Address</label><textarea id="s_address" rows="2"></textarea></div>
-      <div><label for="s_gstin">GSTIN / Tax ID</label><input id="s_gstin" autocapitalize="characters"></div>
-      <div><label for="s_web">Website</label><input id="s_web" type="url" inputmode="url"></div>
-      <div class="full"><label for="s_bank">Bank Details (shown on quote, optional)</label><textarea id="s_bank" rows="2" placeholder="Bank, A/C No., IFSC, UPI…"></textarea></div>
+      <div class="full"><label for="s_name">Company Name *</label><input id="s_name" readonly autocomplete="organization"></div>
+      <div><label for="s_phone">Phone</label><input id="s_phone" readonly type="tel"></div>
+      <div><label for="s_email">Email</label><input id="s_email" readonly type="email"></div>
+      <div class="full"><label for="s_address">Address</label><textarea id="s_address" readonly rows="2"></textarea></div>
+      <div><label for="s_gstin">GSTIN / Tax ID</label><input id="s_gstin" readonly autocapitalize="characters"></div>
+      <div><label for="s_web">Website</label><input id="s_web" readonly type="url" inputmode="url"></div>
+      <div class="full"><label for="s_bank">Bank Details (shown on quote, optional)</label><textarea id="s_bank" readonly rows="2" placeholder="Bank, A/C No., IFSC, UPI…"></textarea></div>
     </div>
 
     <h4 class="sec">Brand & signature</h4>
@@ -558,10 +560,10 @@ const DEFAULT_SETTINGS = {
   invTerms: F.invTerms || '1. Payment is due by the due date mentioned above.\n2. Please quote the invoice number with your payment.'
 };
 const FIRM_KEYS = ['name', 'phone', 'email', 'address', 'gstin', 'web', 'bank', 'logo'];
-// Saved settings win, but blank company fields fall back to firm.js, and old generic defaults are upgraded.
+// Company details, logo and colours come only from firm.js; other saved settings win; old generic defaults are upgraded.
 function withDefaults(o) {
   const s = { ...DEFAULT_SETTINGS, ...(o || {}) };
-  FIRM_KEYS.forEach(k => { if (!String(s[k] ?? '').trim()) s[k] = DEFAULT_SETTINGS[k]; });
+  FIRM_KEYS.forEach(k => { s[k] = DEFAULT_SETTINGS[k]; });   // company details always come from firm.js
   // the firm's logo, colours and watermark are fixed: the same on every device, quotation and invoice
   if (F.logo) s.logo = F.logo;
   if (F.color) s.color = F.color;
